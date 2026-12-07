@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useMemo } from 'react';
-import { MarkdownViewer } from './common/MarkdownViewer';
+import { MarkdownViewer, MathText } from './common/MarkdownViewer';
 import {
   Award,
   Timer,
@@ -609,7 +609,7 @@ export const MockExamCanvas: React.FC<MockExamCanvasProps> = ({
                     <span className="font-mono font-bold text-teal-700 dark:text-teal-400 mr-1.5">
                       {idx + 1}.
                     </span>
-                    {q.stem}
+                    <MathText text={q.stem} />
                   </div>
                 </div>
 
@@ -636,7 +636,7 @@ export const MockExamCanvas: React.FC<MockExamCanvasProps> = ({
                         </span>
                       ) : (
                         <span className="flex items-center gap-1 text-red-500 font-semibold">
-                          <XCircle className="w-4 h-4" /> 参考答案：{q.answers.join(' / ')}
+                          <XCircle className="w-4 h-4" /> 参考答案：<MathText text={q.answers.join(' / ')} />
                         </span>
                       )}
                     </div>
@@ -671,7 +671,7 @@ export const MockExamCanvas: React.FC<MockExamCanvasProps> = ({
                   <span className="font-mono text-indigo-700 dark:text-indigo-400 mr-1.5">
                     {idx + 1}.
                   </span>
-                  {q.stem}
+                  <MathText text={q.stem} />
                 </div>
 
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs">
@@ -709,7 +709,7 @@ export const MockExamCanvas: React.FC<MockExamCanvasProps> = ({
                         className={`flex items-start gap-2 p-2.5 rounded-md border text-left transition-colors cursor-pointer ${optStyle}`}
                       >
                         <span className="font-mono font-bold">{optKey}.</span>
-                        <span>{q.options[optKey]}</span>
+                        <span><MathText text={q.options[optKey]} /></span>
                       </button>
                     );
                   })}
@@ -734,7 +734,7 @@ export const MockExamCanvas: React.FC<MockExamCanvasProps> = ({
                     </div>
                     <div className="text-stone-600 dark:text-stone-400 leading-relaxed">
                       <strong>解析：</strong>
-                      {q.rationale}
+                      <MathText text={q.rationale} />
                     </div>
                   </div>
                 )}
@@ -767,7 +767,7 @@ export const MockExamCanvas: React.FC<MockExamCanvasProps> = ({
                   <span className="font-mono text-orange-700 dark:text-orange-400 mr-1.5">
                     {idx + 1}.
                   </span>
-                  {q.statement}
+                  <MathText text={q.statement} />
                 </div>
 
                 <div className="flex flex-wrap items-center gap-3">
@@ -829,7 +829,7 @@ export const MockExamCanvas: React.FC<MockExamCanvasProps> = ({
                 {examStatus === 'submitted' && q.errorCorrection && (
                   <div className="mt-3 border-l-2 border-stone-400/60 dark:border-stone-600/60 pl-3 text-xs text-stone-600 dark:text-stone-400">
                     <strong>辨析与改错要点：</strong>
-                    {q.errorCorrection}
+                    <MathText text={q.errorCorrection} />
                   </div>
                 )}
               </div>
@@ -855,7 +855,7 @@ export const MockExamCanvas: React.FC<MockExamCanvasProps> = ({
             >
               <div className="flex items-center justify-between gap-2 mb-2">
                 <span className="font-mono text-sm font-bold text-slate-900 dark:text-white">
-                  {idx + 1}. {q.question} ({q.totalPoints}分)
+                  {idx + 1}. <MathText text={q.question} /> ({q.totalPoints}分)
                 </span>
               </div>
 
@@ -906,7 +906,7 @@ export const MockExamCanvas: React.FC<MockExamCanvasProps> = ({
                             className="mt-0.5 rounded text-pink-600 focus:ring-pink-500"
                           />
                           <span>
-                            <strong>要点 {rIdx + 1} ({r.score}分)：</strong> {r.point}
+                            <strong>要点 {rIdx + 1} ({r.score}分)：</strong> <MathText text={r.point} />
                           </span>
                         </label>
                       );
@@ -930,7 +930,7 @@ export const MockExamCanvas: React.FC<MockExamCanvasProps> = ({
 
         <div>
           <h4 className="text-sm sm:text-base font-bold text-slate-900 dark:text-white mb-3">
-            {paper.essay.question}
+            <MathText text={paper.essay.question} />
           </h4>
 
           <textarea

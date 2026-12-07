@@ -17,7 +17,7 @@ import {
   EssayQuestion,
 } from '../data/types';
 import { chaptersMeta } from '../data/chapters';
-import { MarkdownViewer } from './common/MarkdownViewer';
+import { MarkdownViewer, MathText } from './common/MarkdownViewer';
 import { ClayQuestionNav } from './common/ClayQuestionNav';
 import { useBookPageTurn } from '../hooks/useBookPageTurn';
 import {
@@ -1014,7 +1014,7 @@ export const PracticeCanvas: React.FC<PracticeCanvasProps> = ({
                 <div className="space-y-5">
                   <h3 className="text-[1.18em] font-bold text-slate-900 dark:text-white leading-relaxed">
                     <span className="font-mono mr-1.5">{choiceIdx + 1}.</span>
-                    <span>{currentChoice.stem}</span>
+                    <span><MathText text={currentChoice.stem} /></span>
                     {CHOICE_PPT_REFS[currentChoice.id] && (
                       <span className="font-mono text-[0.74em] font-semibold text-stone-600 dark:text-stone-400 ml-1">
                         （{CHOICE_PPT_REFS[currentChoice.id]}）
@@ -1057,7 +1057,7 @@ export const PracticeCanvas: React.FC<PracticeCanvasProps> = ({
                           <span className="font-mono font-bold text-[0.85em] pt-0.5 shrink-0">
                             {key}.
                           </span>
-                          <span className="flex-1">{text}</span>
+                          <span className="flex-1"><MathText text={text} /></span>
                         </button>
                       );
                     })}
@@ -1071,7 +1071,7 @@ export const PracticeCanvas: React.FC<PracticeCanvasProps> = ({
                           正确答案：【{currentChoice.correctKey}】
                         </div>
                         <div className="text-stone-700 dark:text-stone-300 leading-relaxed">
-                          {currentChoice.rationale}
+                          <MathText text={currentChoice.rationale} />
                         </div>
                       </div>
                     </>
@@ -1144,7 +1144,7 @@ export const PracticeCanvas: React.FC<PracticeCanvasProps> = ({
                 <div className="space-y-6">
                   <h3 className="text-[1.18em] font-bold text-slate-900 dark:text-white leading-relaxed">
                     <span className="font-mono mr-1.5">{tfIdx + 1}.</span>
-                    <span>{currentTF.statement}</span>
+                    <span><MathText text={currentTF.statement} /></span>
                     {TF_PPT_REFS[currentTF.id] && (
                       <span className="font-mono text-[0.74em] font-semibold text-stone-600 dark:text-stone-400 ml-1">
                         （{TF_PPT_REFS[currentTF.id]}）
@@ -1201,7 +1201,7 @@ export const PracticeCanvas: React.FC<PracticeCanvasProps> = ({
                           判断结果：本题陈述【{currentTF.isCorrect ? '正确 (√)' : '错误 (×)'}】
                         </div>
                         <div className="text-stone-700 dark:text-stone-300 leading-relaxed text-xs sm:text-sm">
-                          {currentTF.errorCorrection}
+                          <MathText text={currentTF.errorCorrection} />
                         </div>
                       </div>
                     </>
@@ -1277,7 +1277,7 @@ export const PracticeCanvas: React.FC<PracticeCanvasProps> = ({
                 <div className="space-y-6 my-4">
                   <h3 className="text-[1.18em] font-bold text-slate-900 dark:text-white leading-relaxed">
                     <span className="font-mono mr-1.5">{fillIdx + 1}.</span>
-                    <span>{currentFill.stem}</span>
+                    <span><MathText text={currentFill.stem} /></span>
                     {FILL_PPT_REFS[currentFill.id] && (
                       <span className="font-mono text-[0.74em] font-semibold text-stone-600 dark:text-stone-400 ml-1">
                         （{FILL_PPT_REFS[currentFill.id]}）
@@ -1303,13 +1303,13 @@ export const PracticeCanvas: React.FC<PracticeCanvasProps> = ({
                               key={aIdx}
                               className="px-2.5 py-0.5 bg-emerald-500/10 text-emerald-700 dark:text-emerald-300 border-b-2 border-emerald-500 font-bold"
                             >
-                              {ans}
+                              <MathText text={ans} />
                             </span>
                           ))}
                         </div>
                         {currentFill.explanation && (
                           <div className="text-stone-700 dark:text-stone-300 leading-relaxed text-xs sm:text-sm">
-                            解析：{currentFill.explanation}
+                            解析：<MathText text={currentFill.explanation} />
                           </div>
                         )}
                       </div>
@@ -1385,7 +1385,7 @@ export const PracticeCanvas: React.FC<PracticeCanvasProps> = ({
                 <div className="space-y-5">
                   <h3 className="text-[1.18em] font-bold text-slate-900 dark:text-white leading-relaxed">
                     <span className="font-mono mr-1.5">{shortIdx + 1}.</span>
-                    <span>{currentShort.question}</span>
+                    <span><MathText text={currentShort.question} /></span>
                     {SHORT_PPT_REFS[currentShort.id] && (
                       <span className="font-mono text-[0.74em] font-semibold text-stone-600 dark:text-stone-400 ml-1">
                         （{SHORT_PPT_REFS[currentShort.id]}）
@@ -1430,7 +1430,7 @@ export const PracticeCanvas: React.FC<PracticeCanvasProps> = ({
                                 >
                                   <span className="flex-1 leading-relaxed">
                                     <span className="font-mono font-bold text-amber-600 dark:text-amber-400 mr-1.5">{rIdx + 1}.</span>
-                                    {r.point}
+                                    <MathText text={r.point} />
                                   </span>
                                   <span className="shrink-0 font-mono font-bold text-xs text-amber-700 dark:text-amber-300 tabular-nums">
                                     {r.score} 分
@@ -1518,7 +1518,7 @@ export const PracticeCanvas: React.FC<PracticeCanvasProps> = ({
                     )}
                     <h3 className="text-[1.18em] font-bold text-slate-900 dark:text-white leading-relaxed">
                       <span className="font-mono mr-1.5">{essayIdx + 1}.</span>
-                      <span>{currentEssay.question}</span>
+                      <span><MathText text={currentEssay.question} /></span>
                       {ESSAY_PPT_REFS[currentEssay.id] && (
                         <span className="font-mono text-[0.74em] font-semibold text-stone-600 dark:text-stone-400 ml-1">
                           （{ESSAY_PPT_REFS[currentEssay.id]}）

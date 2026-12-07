@@ -144,6 +144,18 @@ const mdMaskedHtml = renderToStaticMarkup(
 assert(mdMaskedHtml.includes('repeating-linear-gradient') && mdMaskedHtml.includes('role="button"'), 'MarkdownViewer Tier 3 masked: washi tape covers keyword');
 assert(mdMaskedHtml.includes('text-indigo-700') && mdMaskedHtml.includes('复式记账原理'), 'MarkdownViewer Tier 2 masked: indigo lead phrase stays unmasked');
 
+// 4. KaTeX math rendering & currency preservation test
+const mathSample = [
+  '根据课件公式：\\t==1==',
+  '*（一）马歇尔-勒纳条件与汇率报价*',
+  '  - **公式与货币**：满足 \\(|E_x| + |E_m| > 1\\) 且即期汇率为 $1.50/£ 或 US$100万。',
+].join('\n');
+const mathHtml = renderToStaticMarkup(
+  <MarkdownViewer content={mathSample} keywords={['即期汇率']} maskKeywords={false} />
+);
+assert(mathHtml.includes('class="katex"') || mathHtml.includes('katex-mathml'), 'MarkdownViewer renders inline \\(...\\) formula with KaTeX (.katex)');
+assert(mathHtml.includes('$1.50/£') && mathHtml.includes('US$100万'), 'MarkdownViewer preserves currency $1.50/£ and US$100万 verbatim without KaTeX wrapping');
+
 console.log('\n====================================================');
 console.log(`   PRACTICE UI AUDIT: ${passCount} PASSED, ${failCount} FAILED`);
 console.log('====================================================\n');

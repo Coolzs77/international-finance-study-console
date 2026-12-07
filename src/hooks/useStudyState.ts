@@ -2,7 +2,7 @@ import { useState, useEffect, useCallback } from 'react';
 import { UserMasteryState, ExamRecord } from '../data/types';
 import { syncService } from '../services/syncService';
 
-const STORAGE_KEY = 'if_study_state_v2';
+const STORAGE_KEY = 'if_study_state_v3';
 
 const defaultState: UserMasteryState = {
   memorized: [],

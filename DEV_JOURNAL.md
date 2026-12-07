@@ -105,3 +105,46 @@ flowchart TD
 
 ### 5. 验证结果与可复现方法 (Verification & Reproduction)
 - 本地已更新数据、UI 提示与测试断言，由 `verifier` 执行 `verifyData.ts`、`verifyHomeworkHierarchy.ts`、`verifyPracticeUI.tsx`、`verify_suite.mjs`、`npm run build`、无头 Chrome E2E 及 `npm run deploy`。
+
+---
+
+## 第 3 轮 [2026-12-07 15:12]：考纲对齐重写全书速记、精简 6 道正式作业本与 KaTeX 公式数据适配
+
+### 1. 本轮需求与目标 (User Intent & Goal)
+- 严格依据《国际金融》备考总整理第二部分“第 1~8 章老师亲划考纲重点”，将全书速记从 108 页零散条目重构为 **38 道**高密度考纲速记卡片（121 个分点，覆盖 8 章，保留 `(pX_Y-Z)` 校准页码）。
+- 将作业本精简为教师真实布置的 **6 道正式课后作业**（`#1`–`#3` 第 6 周第 1 次作业、`#4`–`#6` 第 9 周第 2 次作业），删除其余 33 道非作业补充题。
+- 全量接入规范 LaTeX 公式格式（行内 `\\(...\\)`、块级独占一行 `$$...$$`），保持 `$1.50/£`、`US$100万` 等货币金额原样；升级 `localStorage` 状态键为 `if_study_state_v3` 隔离旧缓存，并在 `verifyPracticeUI.tsx` 中增加 KaTeX 渲染与货币保留校验。
+
+### 2. 核心技术实现与代码改动 (Implementation & Changes)
+- [`internationalFinanceData.ts`](file:///e:/workspace/international-finance-study-console/src/data/internationalFinanceData.ts)、[`keywords.ts`](file:///e:/workspace/international-finance-study-console/src/data/keywords.ts)、[`pptRefs.ts`](file:///e:/workspace/international-finance-study-console/src/data/pptRefs.ts)：重构为 8 章 38 题 121 分点，所有关键词均真实出现在正文且不与 Tier 2 引导词重叠。
+- [`homeworkData.ts`](file:///e:/workspace/international-finance-study-console/src/data/homeworkData.ts)：精简为 6 道真实作业题，分步推导均采用 `\\(...\\)` / `$$...$$` 公式与 4 级 Markdown 层次。
+- [`useStudyState.ts`](file:///e:/workspace/international-finance-study-console/src/hooks/useStudyState.ts)：将 `STORAGE_KEY` 升级为 `if_study_state_v3`。
+- [`verifyData.ts`](file:///e:/workspace/international-finance-study-console/tests/verifyData.ts)、[`verifyHomeworkHierarchy.ts`](file:///e:/workspace/international-finance-study-console/tests/verifyHomeworkHierarchy.ts)、[`verifyPracticeUI.tsx`](file:///e:/workspace/international-finance-study-console/tests/verifyPracticeUI.tsx)、[`verify_suite.mjs`](file:///e:/workspace/international-finance-study-console/verify_suite.mjs)：同步更新 38 题速记、6 题作业与 KaTeX 公式渲染断言。
+
+### 3. 遇到问题、根因分析与解决方案 (Issues, RCA & Fixes)
+- **问题现象**：初版关键词校验发现部分关键词（如 `固定汇率制`、`国际投资头寸`）仅出现在 Tier 2 引导词或未在正文原样出现。
+- **根本原因 (RCA)**：MarkdownViewer 先拆分 `**引导词**` 再对正文文本匹配 Tier 3 关键词，若关键词落在 `**...**` 内则无法触发玫红高亮与胶带遮罩。
+- **具体解法**：编写校验脚本逐题扫描 `body_text` 与 `sub_text`，替换全部重叠或缺失关键词，确保 38 道速记题与 6 道作业题的每条关键词均落在正文区。
+
+### 4. 架构与机制演进图 (Architectural Evolution Diagram)
+
+```mermaid
+flowchart LR
+    Syllabus["第13周考纲重点<br/>(8章核心框架)"] --> Rec38["internationalFinanceData.ts<br/>(38题 · 121分点 · LaTeX公式)"]
+    HW6["第6周+第9周正式作业<br/>(6题分步推导)"] --> HWFile["homeworkData.ts<br/>(6题)"]
+    Rec38 --> Viewer["MarkdownViewer (KaTeX + 4级层次)"]
+    HWFile --> Viewer
+```
+
+- **机制解析（考纲浓缩与公式渲染分层）**：全书速记与作业数据统一输出 `\\(...\\)` 与 `$$...$$` 数学公式，由 `MarkdownViewer` 在解析行内文本前先剥离公式交由 KaTeX 渲染，再对剩余纯文本执行 4 级高亮与胶带遮罩，兼顾数学排版精度与背诵遮罩体验。
+
+```mermaid
+flowchart TD
+    CacheV2["旧缓存 if_study_state_v2<br/>(108题/39题索引)"] -.->|隔离废弃| CacheV3["新缓存 if_study_state_v3<br/>(38题/6题索引)"]
+    CacheV3 --> State["useStudyState Hook"]
+```
+
+- **机制解析（状态键版本升级）**：通过将 `STORAGE_KEY` 升级为 `if_study_state_v3`，避免已访问过旧版页面的浏览器因读取旧的 108 题/39 题 ID 数组而产生进度统计越界。
+
+### 5. 验证结果与可复现方法 (Verification & Reproduction)
+- 本地已通过 `verifyData.ts`（38 题速记 + 6 题作业 + 72 题单选 + 100 分模考）与 `verifyHomeworkHierarchy.ts`（6/6 全过），待 `@katex-ui` 完成后由 `@verifier` 统一运行完整 QA 套件、`verifyPracticeUI.tsx`（含 KaTeX 断言）、`npm run build` 与 Chrome E2E。

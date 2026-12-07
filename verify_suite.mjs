@@ -196,7 +196,7 @@ async function runTests() {
     const studyStateCode = fs.readFileSync(path.join(ROOT_DIR, 'src/hooks/useStudyState.ts'), 'utf-8');
     assert(headerCode.includes('国际金融') && !headerCode.includes('中央银行学'), 'Header displays 国际金融 without 中央银行学');
     assert(indexHtml.includes('《国际金融》备考控制台') && indexHtml.includes('if_theme'), 'index.html uses 《国际金融》备考控制台 and if_theme');
-    assert(studyStateCode.includes('if_study_state_v2') && !appCode.includes('cb_'), 'App and useStudyState use if_ storage keys with zero cb_ keys');
+    assert(studyStateCode.includes('if_study_state_v3') && !appCode.includes('cb_'), 'App and useStudyState use if_ storage keys with zero cb_ keys');
     assert(!fs.existsSync(path.join(ROOT_DIR, 'src/data/centralBankingData.ts')), 'Legacy centralBankingData.ts has been removed');
   } catch (err) {
     console.error('Error checking layout & features:', err.message);

@@ -737,3 +737,18 @@
   --md-li-size: calc(0.925rem * var(--reader-font-scale, 1));
   --book-stem-size: calc(1.0625rem * var(--reader-font-scale, 1));
 }
+
+/* KaTeX 数学公式排版与移动端防溢出保护 */
+.katex {
+  font-size: 1.05em;
+}
+.katex .cjk_fallback {
+  font-family: inherit;
+}
+.katex-display {
+  overflow-x: auto;
+  overflow-y: hidden;
+  max-width: 100%;
+  padding: 0.25rem 0;
+  margin: 0.5rem 0;
+}

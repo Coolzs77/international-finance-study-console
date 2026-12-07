@@ -6,7 +6,7 @@ import {
 } from 'lucide-react';
 import { HomeworkQuestion, ChapterMeta } from '../data/types';
 import { ClayQuestionNav } from './common/ClayQuestionNav';
-import { MarkdownViewer } from './common/MarkdownViewer';
+import { MarkdownViewer, MathText } from './common/MarkdownViewer';
 import { HOMEWORK_PPT_REFS, stripTrailingPptTag } from '../data/pptRefs';
 import { useBookPageTurn } from '../hooks/useBookPageTurn';
 
@@ -232,7 +232,7 @@ export const HomeworkCanvas: React.FC<HomeworkCanvasProps> = ({
           {/* Question Title with 1. style (Black font) + trailing PPT page ref */}
           <h2 className="py-4 text-[1.24em] font-bold leading-relaxed text-slate-900 dark:text-white">
             <span className="font-mono font-bold mr-1.5 text-slate-900 dark:text-white">{currentQ.id}.</span>
-            <span>{stripTrailingPptTag(currentQ.question)}</span>
+            <MathText text={stripTrailingPptTag(currentQ.question)} />
             {HOMEWORK_PPT_REFS[currentQ.id] && (
               <span className="font-mono text-[0.78em] font-semibold text-stone-600 dark:text-stone-400 ml-1">
                 （{HOMEWORK_PPT_REFS[currentQ.id]}）

@@ -37,39 +37,39 @@ function assert(condition: boolean, testName: string, details?: string) {
 }
 
 // -----------------------------------------------------------------
-// 1. Recitation Manual Assertions (108 Qs, 441 Pts across 8 Chapters)
+// 1. Recitation Manual Assertions (38 Qs, 121 Pts across 8 Chapters)
 // -----------------------------------------------------------------
 console.log('--- 1. Recitation Data Verification ---');
 
 assert(
-  recitationQuestions.length === 108,
-  'Recitation question count is exactly 108',
-  `Expected 108, got ${recitationQuestions.length}`
+  recitationQuestions.length === 38,
+  'Recitation question count is exactly 38',
+  `Expected 38, got ${recitationQuestions.length}`
 );
 
 assert(
-  TOTAL_RECITATION_QUESTIONS === 108,
-  'TOTAL_RECITATION_QUESTIONS constant is 108',
+  TOTAL_RECITATION_QUESTIONS === 38,
+  'TOTAL_RECITATION_QUESTIONS constant is 38',
   `Got ${TOTAL_RECITATION_QUESTIONS}`
 );
 
 const totalRecitationPoints = recitationQuestions.reduce((sum, q) => sum + q.points, 0);
 assert(
-  totalRecitationPoints === 441,
-  'Total recitation points sum strictly equals 441',
-  `Expected 441, got ${totalRecitationPoints}`
+  totalRecitationPoints === 121,
+  'Total recitation points sum strictly equals 121',
+  `Expected 121, got ${totalRecitationPoints}`
 );
 
 assert(
-  TOTAL_RECITATION_POINTS === 441,
-  'TOTAL_RECITATION_POINTS constant is 441',
+  TOTAL_RECITATION_POINTS === 121,
+  'TOTAL_RECITATION_POINTS constant is 121',
   `Got ${TOTAL_RECITATION_POINTS}`
 );
 
 const continuousIds = recitationQuestions.every((q, idx) => q.id === idx + 1);
 assert(
   continuousIds,
-  'Recitation question IDs are strictly continuous from 1 to 108',
+  'Recitation question IDs are strictly continuous from 1 to 38',
   'Found discontinuity in question IDs'
 );
 
@@ -81,16 +81,16 @@ assert(
 
 const sumChapterQuestions = chaptersMeta.reduce((sum, c) => sum + c.totalQuestions, 0);
 assert(
-  sumChapterQuestions === 108,
-  'Sum of chapter totalQuestions equals 108',
-  `Expected 108, got ${sumChapterQuestions}`
+  sumChapterQuestions === 38,
+  'Sum of chapter totalQuestions equals 38',
+  `Expected 38, got ${sumChapterQuestions}`
 );
 
 const sumChapterPoints = chaptersMeta.reduce((sum, c) => sum + c.totalPoints, 0);
 assert(
-  sumChapterPoints === 441,
-  'Sum of chapter totalPoints equals 441',
-  `Expected 441, got ${sumChapterPoints}`
+  sumChapterPoints === 121,
+  'Sum of chapter totalPoints equals 121',
+  `Expected 121, got ${sumChapterPoints}`
 );
 
 const allRecitationFieldsValid = recitationQuestions.every(q =>
@@ -102,7 +102,7 @@ const allRecitationFieldsValid = recitationQuestions.every(q =>
 );
 assert(
   allRecitationFieldsValid,
-  'All 108 recitation questions have complete, valid fields across Chapters 1-8',
+  'All 38 recitation questions have complete, valid fields across Chapters 1-8',
   'Found question with missing or empty content/title/chapter'
 );
 
@@ -111,48 +111,48 @@ const allQuestionsHaveKeywords = recitationQuestions.every(q =>
 );
 assert(
   allQuestionsHaveKeywords,
-  'All 108 recitation questions have at least 3 curated keywords',
+  'All 38 recitation questions have at least 3 curated keywords',
   'Found question with fewer than 3 keywords'
 );
 
 assert(
-  INTERNATIONAL_FINANCE_KEYWORDS.length >= 300,
-  'INTERNATIONAL_FINANCE_KEYWORDS dictionary has rich coverage (>= 300 terms)',
+  INTERNATIONAL_FINANCE_KEYWORDS.length >= 100,
+  'INTERNATIONAL_FINANCE_KEYWORDS dictionary has rich coverage (>= 100 terms)',
   `Got ${INTERNATIONAL_FINANCE_KEYWORDS.length}`
 );
 
 // -----------------------------------------------------------------
-// 2. Homework Dataset Assertions (39 Questions across Chapters 1-8)
+// 2. Homework Dataset Assertions (6 Official Teacher Homework Questions)
 // -----------------------------------------------------------------
 console.log('\n--- 2. Homework Notebook Verification ---');
 
 assert(
-  homeworkQuestions.length === 39,
-  'Homework question count is exactly 39',
-  `Expected 39, got ${homeworkQuestions.length}`
+  homeworkQuestions.length === 6,
+  'Homework question count is exactly 6',
+  `Expected 6, got ${homeworkQuestions.length}`
 );
 
 assert(
-  TOTAL_HOMEWORK_QUESTIONS === 39,
-  'TOTAL_HOMEWORK_QUESTIONS constant is 39',
+  TOTAL_HOMEWORK_QUESTIONS === 6,
+  'TOTAL_HOMEWORK_QUESTIONS constant is 6',
   `Got ${TOTAL_HOMEWORK_QUESTIONS}`
 );
 
 const hwContinuousIds = homeworkQuestions.every((q, idx) => q.id === idx + 1);
 assert(
   hwContinuousIds,
-  'Homework question IDs are strictly continuous from 1 to 39',
+  'Homework question IDs are strictly continuous from 1 to 6',
   'Found discontinuity in homework question IDs'
 );
 
-const expectedHwPerChapter = [5, 13, 3, 5, 4, 3, 3, 3];
+const expectedHwPerChapter = [0, 3, 0, 3, 0, 0, 0, 0];
 const actualHwPerChapter = Array.from({ length: 8 }, (_, i) =>
   homeworkQuestions.filter(q => q.chapterId === i + 1).length
 );
 const hwDistributionMatches = expectedHwPerChapter.every((exp, i) => exp === actualHwPerChapter[i]);
 assert(
   hwDistributionMatches,
-  'Homework questions per chapter strictly matches [5,13,3,5,4,3,3,3]',
+  'Homework questions per chapter strictly matches [0,3,0,3,0,0,0,0]',
   `Expected ${expectedHwPerChapter.join(',')}, got ${actualHwPerChapter.join(',')}`
 );
 
@@ -163,7 +163,7 @@ const allHwValid = homeworkQuestions.every(q =>
 );
 assert(
   allHwValid,
-  'All 39 homework questions have complete questions and answers',
+  'All 6 homework questions have complete questions and answers',
   'Found homework question with missing question or answer'
 );
 
@@ -175,7 +175,7 @@ const allHwHaveHierarchy = homeworkQuestions.every(q => {
 });
 assert(
   allHwHaveHierarchy,
-  'All 39 homework questions feature hierarchical structure with green summary subheadings and child bullets',
+  'All 6 homework questions feature hierarchical structure with green summary subheadings and child bullets',
   'Found homework question without hierarchical subheadings or child bullets'
 );
 
@@ -184,7 +184,7 @@ const allHwHaveCuratedKeywords = homeworkQuestions.every(
 );
 assert(
   allHwHaveCuratedKeywords,
-  'All 39 homework questions have curated keywords (>= 3 each)',
+  'All 6 homework questions have curated keywords (>= 3 each)',
   'Found homework question missing curated keywords'
 );
 

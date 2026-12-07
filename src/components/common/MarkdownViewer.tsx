@@ -1,5 +1,65 @@
 import React, { useState } from 'react';
+import katex from 'katex';
 import { CENTRAL_BANKING_KEYWORDS } from '../../data/keywords';
+
+const MATH_TOKEN_REGEX = /(\$\$[^$]+\$\$|\\\([\s\S]+?\\\))/g;
+
+function renderKatexHtml(tex: string, displayMode: boolean): string {
+  return katex.renderToString(tex.trim(), {
+    displayMode,
+    throwOnError: false,
+  });
+}
+
+export const MathText: React.FC<{ text: string; className?: string }> = ({
+  text,
+  className,
+}) => {
+  if (!text) return null;
+  const lines = text.split('\n');
+  return (
+    <span className={className}>
+      {lines.map((line, lIdx) => {
+        const trimmed = line.trim();
+        const blockMatch = trimmed.match(/^\$\$([^$]+)\$\$$/);
+        if (blockMatch) {
+          return (
+            <span
+              key={lIdx}
+              className="block my-1.5 overflow-x-auto max-w-full"
+              dangerouslySetInnerHTML={{ __html: renderKatexHtml(blockMatch[1], true) }}
+            />
+          );
+        }
+        const tokens = line.split(MATH_TOKEN_REGEX);
+        return (
+          <React.Fragment key={lIdx}>
+            {lIdx > 0 && <br />}
+            {tokens.map((tok, tIdx) => {
+              if (tok.startsWith('$$') && tok.endsWith('$$') && tok.length > 4) {
+                return (
+                  <span
+                    key={tIdx}
+                    dangerouslySetInnerHTML={{ __html: renderKatexHtml(tok.slice(2, -2), false) }}
+                  />
+                );
+              }
+              if (tok.startsWith('\\(') && tok.endsWith('\\)') && tok.length > 4) {
+                return (
+                  <span
+                    key={tIdx}
+                    dangerouslySetInnerHTML={{ __html: renderKatexHtml(tok.slice(2, -2), false) }}
+                  />
+                );
+              }
+              return <React.Fragment key={tIdx}>{tok}</React.Fragment>;
+            })}
+          </React.Fragment>
+        );
+      })}
+    </span>
+  );
+};
 
 interface MarkdownViewerProps {
   content: string;
@@ -228,118 +288,142 @@ export const MarkdownViewer: React.FC<MarkdownViewerProps> = ({
       mainText = text.replace(/\t*==\d+==/g, '');
     }
 
-    // 2. Split by **...** tokens
-    const boldTokens = mainText.split(/(\*\*[^*]+\*\*)/g);
+    // 2. Split by inline math tokens ($$...$$ and \(...\)) first, never matching single $ currency
+    const mathTokens = mainText.split(MATH_TOKEN_REGEX);
 
-    return (
-      <span className="leading-relaxed">
-        {boldTokens.map((segment, i) => {
-          if (segment.startsWith('**') && segment.endsWith('**') && segment.length >= 4) {
-            const rawWord = segment.slice(2, -2);
-            const nextSeg = boldTokens[i + 1] || '';
-            const isFollowedByColon = /^[：:]/.test(nextSeg);
-            const isLeadPhrase = isFollowedByColon || rawWord.endsWith('：') || rawWord.endsWith(':');
+    const renderPlainInlineSegment = (plainText: string, mIdx: number) => {
+      const boldTokens = plainText.split(/(\*\*[^*]+\*\*)/g);
 
-            // Tier 2: Bold lead phrase immediately followed by colon (e.g. **融资效果相同**：)
-            // Rendered in calm indigo bold and NEVER masked by washi tape
-            if (isLeadPhrase) {
-              return (
-                <strong
-                  key={i}
-                  className="font-bold text-indigo-700 dark:text-indigo-300"
-                >
-                  {rawWord}
-                </strong>
-              );
-            }
+      return boldTokens.map((segment, i) => {
+        if (segment.startsWith('**') && segment.endsWith('**') && segment.length >= 4) {
+          const rawWord = segment.slice(2, -2);
+          const nextSeg = boldTokens[i + 1] || '';
+          const isFollowedByColon = /^[：:]/.test(nextSeg);
+          const isLeadPhrase = isFollowedByColon || rawWord.endsWith('：') || rawWord.endsWith(':');
 
-            // Tier 3: Short explicit bold term -> rose-pink & maskable with washi tape
-            const isShortTerm =
-              rawWord.length <= 15 &&
-              !rawWord.includes('。') &&
-              !rawWord.includes('；');
-
-            if (isShortTerm) {
-              const clozeId = globalClozeIdx++;
-              const isRevealed = !maskKeywords || onToggleClozeAll || revealedSet.has(clozeId);
-
-              // When masked: apply cute washi tape (贴纸胶带) overlay over the keyword
-              if (!isRevealed) {
-                return (
-                  <span
-                    key={i}
-                    role="button"
-                    tabIndex={0}
-                    aria-pressed={isRevealed}
-                    onClick={(e) => toggleCloze(clozeId, e)}
-                    onKeyDown={(e) => handleClozeKeyDown(clozeId, e)}
-                    className="inline-flex items-center justify-center relative mx-1 px-1.5 py-0.5 rounded cursor-pointer select-none transition-transform duration-150 hover:scale-[1.03] active:scale-[0.97] align-baseline shadow-xs"
-                    style={{
-                      background:
-                        'repeating-linear-gradient(135deg, rgba(254, 215, 170, 0.95) 0px, rgba(254, 215, 170, 0.95) 6px, rgba(251, 207, 232, 0.95) 6px, rgba(251, 207, 232, 0.95) 12px)',
-                      boxShadow:
-                        '0 1px 2px rgba(244, 63, 94, 0.15), inset 0 0 0 1px rgba(244, 114, 182, 0.35)',
-                      borderRadius: '3px',
-                      verticalAlign: 'baseline',
-                    }}
-                  >
-                    <span className="opacity-0 select-none pointer-events-none font-bold inline-block leading-normal">
-                      {rawWord}
-                    </span>
-                    <span className="absolute inset-0 flex items-center justify-center text-[10px] text-rose-400/80 font-bold pointer-events-none select-none tracking-widest">
-                      ···
-                    </span>
-                  </span>
-                );
-              }
-
-              // When revealed / normal: Tier 3 rose-pink font
-              return (
-                <strong
-                  key={i}
-                  onClick={(e) => maskKeywords && toggleCloze(clozeId, e)}
-                  className={`font-semibold text-rose-600 dark:text-rose-400 transition-colors ${
-                    maskKeywords ? 'cursor-pointer hover:opacity-75' : ''
-                  }`}
-                >
-                  {rawWord}
-                </strong>
-              );
-            }
-
-            // Otherwise, it was a lead sentence wrapped in **...**
-            // Render it as bold lead text and scan it for actual financial keywords
+          // Tier 2: Bold lead phrase immediately followed by colon (e.g. **融资效果相同**：)
+          // Rendered in calm indigo bold and NEVER masked by washi tape
+          if (isLeadPhrase) {
             return (
-              <React.Fragment key={i}>
-                {renderTextSegmentWithKeywords(rawWord, true, `bold-${i}`)}
-              </React.Fragment>
+              <strong
+                key={`${mIdx}-${i}`}
+                className="font-bold text-indigo-700 dark:text-indigo-300"
+              >
+                {rawWord}
+              </strong>
             );
           }
 
-          // Non-bold segment: check for *italic* markers
-          const italicTokens = segment.split(/(\*[^*]+\*)/g);
+          // Tier 3: Short explicit bold term -> rose-pink & maskable with washi tape
+          const isShortTerm =
+            rawWord.length <= 15 &&
+            !rawWord.includes('。') &&
+            !rawWord.includes('；');
+
+          if (isShortTerm) {
+            const clozeId = globalClozeIdx++;
+            const isRevealed = !maskKeywords || onToggleClozeAll || revealedSet.has(clozeId);
+
+            // When masked: apply cute washi tape (贴纸胶带) overlay over the keyword
+            if (!isRevealed) {
+              return (
+                <span
+                  key={`${mIdx}-${i}`}
+                  role="button"
+                  tabIndex={0}
+                  aria-pressed={isRevealed}
+                  onClick={(e) => toggleCloze(clozeId, e)}
+                  onKeyDown={(e) => handleClozeKeyDown(clozeId, e)}
+                  className="inline-flex items-center justify-center relative mx-1 px-1.5 py-0.5 rounded cursor-pointer select-none transition-transform duration-150 hover:scale-[1.03] active:scale-[0.97] align-baseline shadow-xs"
+                  style={{
+                    background:
+                      'repeating-linear-gradient(135deg, rgba(254, 215, 170, 0.95) 0px, rgba(254, 215, 170, 0.95) 6px, rgba(251, 207, 232, 0.95) 6px, rgba(251, 207, 232, 0.95) 12px)',
+                    boxShadow:
+                      '0 1px 2px rgba(244, 63, 94, 0.15), inset 0 0 0 1px rgba(244, 114, 182, 0.35)',
+                    borderRadius: '3px',
+                    verticalAlign: 'baseline',
+                  }}
+                >
+                  <span className="opacity-0 select-none pointer-events-none font-bold inline-block leading-normal">
+                    {rawWord}
+                  </span>
+                  <span className="absolute inset-0 flex items-center justify-center text-[10px] text-rose-400/80 font-bold pointer-events-none select-none tracking-widest">
+                    ···
+                  </span>
+                </span>
+              );
+            }
+
+            // When revealed / normal: Tier 3 rose-pink font
+            return (
+              <strong
+                key={`${mIdx}-${i}`}
+                onClick={(e) => maskKeywords && toggleCloze(clozeId, e)}
+                className={`font-semibold text-rose-600 dark:text-rose-400 transition-colors ${
+                  maskKeywords ? 'cursor-pointer hover:opacity-75' : ''
+                }`}
+              >
+                {rawWord}
+              </strong>
+            );
+          }
+
+          // Otherwise, it was a lead sentence wrapped in **...**
+          // Render it as bold lead text and scan it for actual financial keywords
           return (
-            <React.Fragment key={i}>
-              {italicTokens.map((part, j) => {
-                if (part.startsWith('*') && part.endsWith('*') && part.length >= 2) {
-                  const rawItalic = part.slice(1, -1);
-                  return (
-                    <span
-                      key={j}
-                      className="font-semibold text-slate-800 dark:text-slate-200"
-                    >
-                      {renderTextSegmentWithKeywords(rawItalic, false, `it-${i}-${j}`)}
-                    </span>
-                  );
-                }
-                return (
-                  <React.Fragment key={j}>
-                    {renderTextSegmentWithKeywords(part, false, `txt-${i}-${j}`)}
-                  </React.Fragment>
-                );
-              })}
+            <React.Fragment key={`${mIdx}-${i}`}>
+              {renderTextSegmentWithKeywords(rawWord, true, `bold-${mIdx}-${i}`)}
             </React.Fragment>
           );
+        }
+
+        // Non-bold segment: check for *italic* markers
+        const italicTokens = segment.split(/(\*[^*]+\*)/g);
+        return (
+          <React.Fragment key={`${mIdx}-${i}`}>
+            {italicTokens.map((part, j) => {
+              if (part.startsWith('*') && part.endsWith('*') && part.length >= 2) {
+                const rawItalic = part.slice(1, -1);
+                return (
+                  <span
+                    key={j}
+                    className="font-semibold text-slate-800 dark:text-slate-200"
+                  >
+                    {renderTextSegmentWithKeywords(rawItalic, false, `it-${mIdx}-${i}-${j}`)}
+                  </span>
+                );
+              }
+              return (
+                <React.Fragment key={j}>
+                  {renderTextSegmentWithKeywords(part, false, `txt-${mIdx}-${i}-${j}`)}
+                </React.Fragment>
+              );
+            })}
+          </React.Fragment>
+        );
+      });
+    };
+
+    return (
+      <span className="leading-relaxed">
+        {mathTokens.map((token, mIdx) => {
+          if (token.startsWith('$$') && token.endsWith('$$') && token.length > 4) {
+            return (
+              <span
+                key={`math-${mIdx}`}
+                dangerouslySetInnerHTML={{ __html: renderKatexHtml(token.slice(2, -2), false) }}
+              />
+            );
+          }
+          if (token.startsWith('\\(') && token.endsWith('\\)') && token.length > 4) {
+            return (
+              <span
+                key={`math-${mIdx}`}
+                dangerouslySetInnerHTML={{ __html: renderKatexHtml(token.slice(2, -2), false) }}
+              />
+            );
+          }
+          return <React.Fragment key={`plain-${mIdx}`}>{renderPlainInlineSegment(token, mIdx)}</React.Fragment>;
         })}
 
         {/* Retain "共 N 点" indicator */}
@@ -359,6 +443,18 @@ export const MarkdownViewer: React.FC<MarkdownViewerProps> = ({
       {lines.map((line, lineIdx) => {
         const trimmed = line.trim();
         if (!trimmed) return null;
+
+        // Block-level formula: standalone line $$...$$
+        const blockMathMatch = trimmed.match(/^\$\$([^$]+)\$\$$/);
+        if (blockMathMatch) {
+          return (
+            <div
+              key={lineIdx}
+              className="my-2 overflow-x-auto max-w-full"
+              dangerouslySetInnerHTML={{ __html: renderKatexHtml(blockMathMatch[1], true) }}
+            />
+          );
+        }
 
         // Check indentation level
         const leadingSpaces = line.search(/\S|$/);
