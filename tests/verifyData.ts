@@ -122,37 +122,37 @@ assert(
 );
 
 // -----------------------------------------------------------------
-// 2. Homework Dataset Assertions (36 Questions across Chapters 1-8)
+// 2. Homework Dataset Assertions (39 Questions across Chapters 1-8)
 // -----------------------------------------------------------------
 console.log('\n--- 2. Homework Notebook Verification ---');
 
 assert(
-  homeworkQuestions.length === 36,
-  'Homework question count is exactly 36',
-  `Expected 36, got ${homeworkQuestions.length}`
+  homeworkQuestions.length === 39,
+  'Homework question count is exactly 39',
+  `Expected 39, got ${homeworkQuestions.length}`
 );
 
 assert(
-  TOTAL_HOMEWORK_QUESTIONS === 36,
-  'TOTAL_HOMEWORK_QUESTIONS constant is 36',
+  TOTAL_HOMEWORK_QUESTIONS === 39,
+  'TOTAL_HOMEWORK_QUESTIONS constant is 39',
   `Got ${TOTAL_HOMEWORK_QUESTIONS}`
 );
 
 const hwContinuousIds = homeworkQuestions.every((q, idx) => q.id === idx + 1);
 assert(
   hwContinuousIds,
-  'Homework question IDs are strictly continuous from 1 to 36',
+  'Homework question IDs are strictly continuous from 1 to 39',
   'Found discontinuity in homework question IDs'
 );
 
-const expectedHwPerChapter = [5, 10, 3, 5, 4, 3, 3, 3];
+const expectedHwPerChapter = [5, 13, 3, 5, 4, 3, 3, 3];
 const actualHwPerChapter = Array.from({ length: 8 }, (_, i) =>
   homeworkQuestions.filter(q => q.chapterId === i + 1).length
 );
 const hwDistributionMatches = expectedHwPerChapter.every((exp, i) => exp === actualHwPerChapter[i]);
 assert(
   hwDistributionMatches,
-  'Homework questions per chapter strictly matches [5,10,3,5,4,3,3,3]',
+  'Homework questions per chapter strictly matches [5,13,3,5,4,3,3,3]',
   `Expected ${expectedHwPerChapter.join(',')}, got ${actualHwPerChapter.join(',')}`
 );
 
@@ -163,7 +163,7 @@ const allHwValid = homeworkQuestions.every(q =>
 );
 assert(
   allHwValid,
-  'All 36 homework questions have complete questions and answers',
+  'All 39 homework questions have complete questions and answers',
   'Found homework question with missing question or answer'
 );
 
@@ -175,7 +175,7 @@ const allHwHaveHierarchy = homeworkQuestions.every(q => {
 });
 assert(
   allHwHaveHierarchy,
-  'All 36 homework questions feature hierarchical structure with green summary subheadings and child bullets',
+  'All 39 homework questions feature hierarchical structure with green summary subheadings and child bullets',
   'Found homework question without hierarchical subheadings or child bullets'
 );
 
@@ -184,12 +184,12 @@ const allHwHaveCuratedKeywords = homeworkQuestions.every(
 );
 assert(
   allHwHaveCuratedKeywords,
-  'All 36 homework questions have curated keywords (>= 3 each)',
+  'All 39 homework questions have curated keywords (>= 3 each)',
   'Found homework question missing curated keywords'
 );
 
 // -----------------------------------------------------------------
-// 3. Exam Question Bank Assertions (36 Terms, 44 Fill-In, 44 Choice, 36 T/F, 20 Short, 6 Essay)
+// 3. Exam Question Bank Assertions (36 Terms, 44 Fill-In, 72 Choice, 36 T/F, 20 Short, 6 Essay)
 // -----------------------------------------------------------------
 console.log('\n--- 3. Exam Question Bank Verification ---');
 
@@ -237,9 +237,9 @@ assert(
 );
 
 assert(
-  singleChoiceQuestions.length === 44,
-  'Single choice question count is exactly 44',
-  `Expected 44, got ${singleChoiceQuestions.length}`
+  singleChoiceQuestions.length === 72,
+  'Single choice question count is exactly 72 (44 base + 28 sample MCQs)',
+  `Expected 72, got ${singleChoiceQuestions.length}`
 );
 
 const allSingleChoicesValid = singleChoiceQuestions.every(q =>
@@ -251,7 +251,7 @@ const allSingleChoicesValid = singleChoiceQuestions.every(q =>
 );
 assert(
   allSingleChoicesValid,
-  'All 44 single choice questions feature complete ABCD options, valid key, rationale, and chapterId (1..8)',
+  'All 72 single choice questions feature complete ABCD options, valid key, rationale, and chapterId (1..8)',
   'Found single choice question with invalid options or missing rationale'
 );
 

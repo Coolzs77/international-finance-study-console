@@ -367,6 +367,10 @@ export const MockExamCanvas: React.FC<MockExamCanvasProps> = ({
               </div>
             </div>
 
+            <p className="text-xs text-stone-500 dark:text-stone-400 max-w-lg mx-auto mb-6 leading-relaxed">
+              考纲实考参考（第13周老师公布）：期末考试时间 2 小时，涵盖六大题型——名词解释 5–6 个、单选约 10 个、填空约 10 个（每空 1 分）、计算 1–2 个、简答 4–5 个、论述 1 个。
+            </p>
+
             <button
               type="button"
               onClick={generateNewPaper}

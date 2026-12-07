@@ -62,3 +62,46 @@ flowchart TD
   node verify_suite.mjs
   npm run build
   ```
+
+---
+
+## 第 2 轮 [2026-12-07 14:54]：合入两次正式作业、28 道考前样板单选及第 13 周期末真实题型说明
+
+### 1. 本轮需求与目标 (User Intent & Goal)
+- 将教师在第 6 周（第 1 次作业 3 题）与第 9 周（第 2 次作业 3 题）布置的正式课后作业完整合入 `homeworkData.ts` 最前面（`#1`–`#6`），确保全部 39 道作业题符合 4 级 Markdown 层次与 `>= 3` 个关键词匹配。
+- 将考前 28 道样板单选题合入 `examData.ts` 的 `singleChoiceQuestions`（44 + 28 = 72 题），并依据 `ch06.json`、`ch07.json` 与第 13 周讲稿核准第 15 题（`±1.125%` 选 D）、第 21 题（收入大于支出记入“错误和遗漏”支出方选 A）、第 27 题（外债含外币、本币及实物形态选 C）。
+- 在 `MockExamCanvas.tsx` 模考封面补充第 13 周公布的真实期末题型分布参考，并同步更新 QA 测试脚本。
+
+### 2. 核心技术实现与代码改动 (Implementation & Changes)
+- [`homeworkData.ts`](file:///e:/workspace/international-finance-study-console/src/data/homeworkData.ts)：新增第 1 次作业 3 题（巴黎市场远期汇率计算、人民币外汇牌价实务、汇率中间价预测），将第 2 次作业 3 题（三地套汇、抛补套利、旅游远期套利）前移至 `#4`–`#6`，其余 33 题顺延为 `#7`–`#39`（总计 39 题），同步更新 [`pptRefs.ts`](file:///e:/workspace/international-finance-study-console/src/data/pptRefs.ts) 中的 `HOMEWORK_PPT_REFS`。
+- [`examData.ts`](file:///e:/workspace/international-finance-study-console/src/data/examData.ts)：合入 28 道考前样板单选（`id: 45..72`），`TOTAL_SINGLE_CHOICE` 更新为 `72`，保持 `generateMockExamPaper` 仍严格抽取 15 道单选且总分恒等于 100 分。
+- [`MockExamCanvas.tsx`](file:///e:/workspace/international-finance-study-console/src/components/MockExamCanvas.tsx)：在模考说明区域补充老师第 13 周公布的真实期末六大题型分布说明（名词解释 5–6 个、单选约 10 个、填空约 10 个、计算 1–2 个、简答 4–5 个、论述 1 个，考试时间 2 小时）。
+- [`verifyData.ts`](file:///e:/workspace/international-finance-study-console/tests/verifyData.ts) 与 [`verifyHomeworkHierarchy.ts`](file:///e:/workspace/international-finance-study-console/tests/verifyHomeworkHierarchy.ts)：更新作业数量（39 题）、各章分布（`[5,13,3,5,4,3,3,3]`）与单选题总数（72 题）断言。
+
+### 3. 遇到问题、根因分析与解决方案 (Issues, RCA & Fixes)
+- **问题现象**：`28_mcq_list.md` 第 27 题标注暂选 D（不含实物形态债务），与第 13 周第 2 节讲稿口述存在疑点。
+- **根本原因 (RCA)**：转录笔记对“外债是否包含实物形态”记录存疑。
+- **具体解法**：交叉核对 `scripts/ppt_extract/ch06.json` 原文（“可以外币表示、本币表示或实物形态构成”）与第 13 周第 2 节讲稿（`[31:57]`“包括外币表示本币表示，还有实物表示都属于外债”），确认唯一准确答案为 **C**。
+
+### 4. 架构与机制演进图 (Architectural Evolution Diagram)
+
+```mermaid
+flowchart LR
+    W6["第6周周四第2节.docx<br/>(第1次作业 3题)"] --> HW["homeworkData.ts (#1-#6置顶)"]
+    W9["第9周周四第2节.docx<br/>(第2次作业 3题)"] --> HW
+    Consolidation["PPT内置+补充题 33题"] --> HW
+    MCQ28["28_mcq_list.md<br/>(核对ch06/ch07/讲稿)"] --> Exam["examData.ts (singleChoice: 72题)"]
+```
+
+- **机制解析（增量内容合入管道）**：两次正式作业置顶排序保证学生在“作业本”模式优先刷到教师布置的核心计算与实践题；28 道样板单选合入同一 `singleChoiceQuestions` 池后，既可在“题型专项”全量刷题，也能被模考随机抽题器直接复用。
+
+```mermaid
+flowchart TD
+    MockUI["MockExamCanvas 封面"] --> Paper["100分标准模考卷<br/>(5名词+15填空+15单选+15判断+3简答+1论述)"]
+    MockUI --> Guide["第13周实考题型参考<br/>(2小时 · 名词5-6/单选10/填空10/计算1-2/简答4-5/论述1)"]
+```
+
+- **机制解析（模考双轨提示）**：在保留现有 100 分全真模考自动组卷结构的同时，补充教师公布的实际期末题型与题量提示，避免学生误以为实考一定包含 15 道判断改错或 15 道单选。
+
+### 5. 验证结果与可复现方法 (Verification & Reproduction)
+- 本地已更新数据、UI 提示与测试断言，由 `verifier` 执行 `verifyData.ts`、`verifyHomeworkHierarchy.ts`、`verifyPracticeUI.tsx`、`verify_suite.mjs`、`npm run build`、无头 Chrome E2E 及 `npm run deploy`。
