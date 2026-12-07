@@ -21,7 +21,7 @@ import {
   TerminologyQuestion,
   FillInQuestion,
   SingleChoiceQuestion,
-  TrueFalseQuestion,
+  CalculationQuestion,
   ShortAnswerQuestion,
   EssayQuestion,
 } from '../data/types';
@@ -30,7 +30,7 @@ interface MockExamCanvasProps {
   termsBank: TerminologyQuestion[];
   fillInsBank: FillInQuestion[];
   singleChoicesBank: SingleChoiceQuestion[];
-  trueFalseBank: TrueFalseQuestion[];
+  calculationsBank: CalculationQuestion[];
   shortAnswersBank: ShortAnswerQuestion[];
   essaysBank: EssayQuestion[];
   onFinishExam?: (record: any) => void;
@@ -45,6 +45,7 @@ function loadMockExamDraft(): {
   answers: ExamUserAnswers;
   subjectiveScores: {
     termScores: Record<number, number>;
+    calcScores?: Record<number, Record<number, boolean>>;
     shortAnswerScores: Record<number, Record<number, boolean>>;
     essayScores: { theory: number; mechanism: number; practice: number; conclusion: number };
   };
@@ -66,7 +67,7 @@ export const MockExamCanvas: React.FC<MockExamCanvasProps> = ({
   termsBank,
   fillInsBank,
   singleChoicesBank,
-  trueFalseBank,
+  calculationsBank,
   shortAnswersBank,
   essaysBank,
   onFinishExam,
@@ -92,7 +93,7 @@ export const MockExamCanvas: React.FC<MockExamCanvasProps> = ({
       terms: {},
       fillIns: {},
       singleChoices: {},
-      trueFalse: {},
+      calculations: {},
       shortAnswers: {},
       essay: {},
     }
@@ -101,14 +102,21 @@ export const MockExamCanvas: React.FC<MockExamCanvasProps> = ({
   // User Subjective Self-Scoring
   const [subjectiveScores, setSubjectiveScores] = useState<{
     termScores: Record<number, number>;
+    calcScores: Record<number, Record<number, boolean>>; // qId -> rubricIndex -> checked
     shortAnswerScores: Record<number, Record<number, boolean>>; // qId -> rubricIndex -> checked
     essayScores: { theory: number; mechanism: number; practice: number; conclusion: number };
   }>(
-    initialDraft?.subjectiveScores || {
-      termScores: {},
-      shortAnswerScores: {},
-      essayScores: { theory: 0, mechanism: 0, practice: 0, conclusion: 0 },
-    }
+    initialDraft?.subjectiveScores
+      ? {
+          calcScores: {},
+          ...initialDraft.subjectiveScores,
+        }
+      : {
+          termScores: {},
+          calcScores: {},
+          shortAnswerScores: {},
+          essayScores: { theory: 0, mechanism: 0, practice: 0, conclusion: 0 },
+        }
   );
 
   // Persist active paper, answers, timer, and scores across mode switches & reloads
@@ -134,19 +142,19 @@ export const MockExamCanvas: React.FC<MockExamCanvasProps> = ({
   const generateNewPaper = () => {
     // 5 terms (15pt)
     const shuffledTerms = [...termsBank].sort(() => 0.5 - Math.random()).slice(0, 5);
-    // 15 fill-ins (15pt)
-    const shuffledFillIns = [...fillInsBank].sort(() => 0.5 - Math.random()).slice(0, 15);
-    // 15 single choice (15pt)
-    const shuffledSingle = [...singleChoicesBank].sort(() => 0.5 - Math.random()).slice(0, 15);
-    // 15 true/false (15pt)
-    const shuffledTF = [...trueFalseBank].sort(() => 0.5 - Math.random()).slice(0, 15);
-    // 3 short answers (6+6+8 = 20pt) — shallow copy to avoid mutating bank items
+    // 10 single choice (10pt)
+    const shuffledSingle = [...singleChoicesBank].sort(() => 0.5 - Math.random()).slice(0, 10);
+    // 10 fill-ins (10pt)
+    const shuffledFillIns = [...fillInsBank].sort(() => 0.5 - Math.random()).slice(0, 10);
+    // 2 calculations (10+10 = 20pt)
+    const shuffledCalcs = [...calculationsBank].sort(() => 0.5 - Math.random()).slice(0, 2);
+    // 4 short answers (6+6+6+7 = 25pt) — shallow copy to avoid mutating bank items
     const shuffledShort = [...shortAnswersBank]
       .sort(() => 0.5 - Math.random())
-      .slice(0, 3)
+      .slice(0, 4)
       .map((item, idx) => ({
         ...item,
-        totalPoints: idx === 2 ? 8 : 6,
+        totalPoints: idx === 3 ? 7 : 6,
       }));
     // 1 essay (20pt)
     const shuffledEssay = [...essaysBank].sort(() => 0.5 - Math.random())[0] || essaysBank[0];
@@ -158,7 +166,7 @@ export const MockExamCanvas: React.FC<MockExamCanvasProps> = ({
       terms: shuffledTerms,
       fillIns: shuffledFillIns,
       singleChoices: shuffledSingle,
-      trueFalse: shuffledTF,
+      calculations: shuffledCalcs,
       shortAnswers: shuffledShort,
       essay: shuffledEssay,
       totalPoints: 100,
@@ -171,12 +179,13 @@ export const MockExamCanvas: React.FC<MockExamCanvasProps> = ({
       terms: {},
       fillIns: {},
       singleChoices: {},
-      trueFalse: {},
+      calculations: {},
       shortAnswers: {},
       essay: {},
     });
     setSubjectiveScores({
       termScores: {},
+      calcScores: {},
       shortAnswerScores: {},
       essayScores: { theory: 0, mechanism: 0, practice: 0, conclusion: 0 },
     });
@@ -241,12 +250,15 @@ export const MockExamCanvas: React.FC<MockExamCanvasProps> = ({
       }
     });
 
-    // True/False scores
-    let tfScore = 0;
-    paper.trueFalse.forEach((q) => {
-      if (answers.trueFalse[q.id] === q.isCorrect) {
-        tfScore += 1;
-      }
+    // Calculation scores (self-scored)
+    let calcScore = 0;
+    (paper.calculations || []).forEach((q) => {
+      const qScores = subjectiveScores.calcScores?.[q.id] || {};
+      (q.rubricPoints || []).forEach((r, idx) => {
+        if (qScores[idx] ?? true) {
+          calcScore += r.score;
+        }
+      });
     });
 
     // Fill-in scores: matched if user typed any of accepted answers
@@ -286,13 +298,13 @@ export const MockExamCanvas: React.FC<MockExamCanvasProps> = ({
       subjectiveScores.essayScores.practice +
       subjectiveScores.essayScores.conclusion;
 
-    const total = singleScore + tfScore + fillInScore + termScore + shortScore + essayScore;
+    const total = singleScore + calcScore + fillInScore + termScore + shortScore + essayScore;
 
     return {
       termScore,
       fillInScore,
       singleScore,
-      tfScore,
+      calcScore,
       shortScore,
       essayScore,
       total,
@@ -346,20 +358,20 @@ export const MockExamCanvas: React.FC<MockExamCanvasProps> = ({
                 <span className="font-bold text-slate-900 dark:text-slate-100">5题 · 15分 (每题3分)</span>
               </div>
               <div>
-                <span className="text-stone-500 dark:text-stone-400 block mb-1">二、填空题</span>
-                <span className="font-bold text-slate-900 dark:text-slate-100">15题 · 15分 (每题1分)</span>
+                <span className="text-stone-500 dark:text-stone-400 block mb-1">二、单项选择题</span>
+                <span className="font-bold text-slate-900 dark:text-slate-100">10题 · 10分 (每题1分)</span>
               </div>
               <div>
-                <span className="text-stone-500 dark:text-stone-400 block mb-1">三、单项选择题</span>
-                <span className="font-bold text-slate-900 dark:text-slate-100">15题 · 15分 (每题1分)</span>
+                <span className="text-stone-500 dark:text-stone-400 block mb-1">三、填空题</span>
+                <span className="font-bold text-slate-900 dark:text-slate-100">10题 · 10分 (每题1分)</span>
               </div>
               <div>
-                <span className="text-stone-500 dark:text-stone-400 block mb-1">四、判断改错题</span>
-                <span className="font-bold text-slate-900 dark:text-slate-100">15题 · 15分 (每题1分)</span>
+                <span className="text-stone-500 dark:text-stone-400 block mb-1">四、计算题</span>
+                <span className="font-bold text-slate-900 dark:text-slate-100">2题 · 20分 (每题10分)</span>
               </div>
               <div>
                 <span className="text-stone-500 dark:text-stone-400 block mb-1">五、简答题</span>
-                <span className="font-bold text-slate-900 dark:text-slate-100">3题 · 20分 (6+6+8分)</span>
+                <span className="font-bold text-slate-900 dark:text-slate-100">4题 · 25分 (6+6+6+7分)</span>
               </div>
               <div>
                 <span className="text-stone-500 dark:text-stone-400 block mb-1">六、论述题</span>
@@ -411,10 +423,10 @@ export const MockExamCanvas: React.FC<MockExamCanvasProps> = ({
         {/* Section Indicators */}
         <div className="hidden lg:flex items-center gap-3 text-xs text-stone-600 dark:text-stone-400 font-medium">
           <span>一·名词(15分)</span>
-          <span>二·填空(15分)</span>
-          <span>三·单选(15分)</span>
-          <span>四·判断(15分)</span>
-          <span>五·简答(20分)</span>
+          <span>二·单选(10分)</span>
+          <span>三·填空(10分)</span>
+          <span>四·计算(20分)</span>
+          <span>五·简答(25分)</span>
           <span>六·论述(20分)</span>
         </div>
 
@@ -475,27 +487,27 @@ export const MockExamCanvas: React.FC<MockExamCanvasProps> = ({
               </span>
             </div>
             <div>
-              <span className="text-[10px] text-stone-500 dark:text-stone-400 block">二、填空题</span>
+              <span className="text-[10px] text-stone-500 dark:text-stone-400 block">二、单选题</span>
               <span className="font-bold text-slate-900 dark:text-slate-100 tabular-nums">
-                {scoreResults.fillInScore} / 15
+                {scoreResults.singleScore} / 10
               </span>
             </div>
             <div>
-              <span className="text-[10px] text-stone-500 dark:text-stone-400 block">三、单选题</span>
+              <span className="text-[10px] text-stone-500 dark:text-stone-400 block">三、填空题</span>
               <span className="font-bold text-slate-900 dark:text-slate-100 tabular-nums">
-                {scoreResults.singleScore} / 15
+                {scoreResults.fillInScore} / 10
               </span>
             </div>
             <div>
-              <span className="text-[10px] text-stone-500 dark:text-stone-400 block">四、判断改错</span>
+              <span className="text-[10px] text-stone-500 dark:text-stone-400 block">四、计算题</span>
               <span className="font-bold text-slate-900 dark:text-slate-100 tabular-nums">
-                {scoreResults.tfScore} / 15
+                {scoreResults.calcScore} / 20
               </span>
             </div>
             <div>
               <span className="text-[10px] text-stone-500 dark:text-stone-400 block">五、简答题</span>
               <span className="font-bold text-slate-900 dark:text-slate-100 tabular-nums">
-                {scoreResults.shortScore} / 20
+                {scoreResults.shortScore} / 25
               </span>
             </div>
             <div>
@@ -583,12 +595,12 @@ export const MockExamCanvas: React.FC<MockExamCanvasProps> = ({
         </div>
       </div>
 
-      {/* Section 2: Fill-in (15 questions, 15pt) */}
+      {/* Section 3: Fill-in (10 questions, 10pt) */}
       <div id="section-fillins">
         <div className="flex items-center justify-between mb-5 pb-2.5 border-b-2 border-double border-stone-400/70 dark:border-stone-600/70">
           <h3 className="text-base font-bold text-slate-900 dark:text-white flex items-center gap-2">
-            <span className="font-mono font-bold text-teal-700 dark:text-teal-400">二、</span>
-            填空题 (共15小题，每小题1分，共15分)
+            <span className="font-mono font-bold text-teal-700 dark:text-teal-400">三、</span>
+            填空题 (共10小题，每小题1分，共10分)
           </h3>
         </div>
 
@@ -648,12 +660,12 @@ export const MockExamCanvas: React.FC<MockExamCanvasProps> = ({
         </div>
       </div>
 
-      {/* Section 3: Single Choice (15 questions, 15pt) */}
+      {/* Section 2: Single Choice (10 questions, 10pt) */}
       <div id="section-single">
         <div className="flex items-center justify-between mb-5 pb-2.5 border-b-2 border-double border-stone-400/70 dark:border-stone-600/70">
           <h3 className="text-base font-bold text-slate-900 dark:text-white flex items-center gap-2">
-            <span className="font-mono font-bold text-indigo-700 dark:text-indigo-400">三、</span>
-            单项选择题 (共15小题，每小题1分，共15分)
+            <span className="font-mono font-bold text-indigo-700 dark:text-indigo-400">二、</span>
+            单项选择题 (共10小题，每小题1分，共10分)
           </h3>
         </div>
 
@@ -744,106 +756,95 @@ export const MockExamCanvas: React.FC<MockExamCanvasProps> = ({
         </div>
       </div>
 
-      {/* Section 4: True/False (15 questions, 15pt) */}
-      <div id="section-tf">
+      {/* Section 4: Calculation (2 questions, 20pt) */}
+      <div id="section-calc">
         <div className="flex items-center justify-between mb-5 pb-2.5 border-b-2 border-double border-stone-400/70 dark:border-stone-600/70">
           <h3 className="text-base font-bold text-slate-900 dark:text-white flex items-center gap-2">
             <span className="font-mono font-bold text-orange-700 dark:text-orange-400">四、</span>
-            判断改错题 (共15小题，每小题1分，共15分)
+            计算题 (共2小题，每小题10分，共20分)
           </h3>
         </div>
 
         <div className="space-y-6">
-          {paper.trueFalse.map((q, idx) => {
-            const userVal = answers.trueFalse[q.id];
-            const isCorrect = userVal === q.isCorrect;
-
-            return (
-              <div
-                key={q.id}
-                className="pb-6 border-b border-dashed border-stone-300/70 dark:border-stone-700/70 last:border-b-0 last:pb-0"
-              >
-                <div className="text-xs sm:text-sm font-semibold text-slate-900 dark:text-slate-100 mb-3">
-                  <span className="font-mono text-orange-700 dark:text-orange-400 mr-1.5">
-                    {idx + 1}.
-                  </span>
-                  <MathText text={q.statement} />
-                </div>
-
-                <div className="flex flex-wrap items-center gap-3">
-                  <button
-                    type="button"
-                    onClick={() => {
-                      if (examStatus === 'testing') {
-                        setAnswers((prev) => ({
-                          ...prev,
-                          trueFalse: { ...prev.trueFalse, [q.id]: true },
-                        }));
-                      }
-                    }}
-                    disabled={examStatus === 'submitted'}
-                    className={`px-4 py-1.5 rounded-md text-xs font-semibold border transition-colors cursor-pointer ${
-                      userVal === true
-                        ? 'bg-emerald-600 text-white border-emerald-600'
-                        : 'bg-transparent text-stone-700 dark:text-stone-300 border-stone-300/80 dark:border-stone-700 hover:bg-stone-100/50 dark:hover:bg-stone-800/40'
-                    }`}
-                  >
-                    正确 (✓)
-                  </button>
-
-                  <button
-                    type="button"
-                    onClick={() => {
-                      if (examStatus === 'testing') {
-                        setAnswers((prev) => ({
-                          ...prev,
-                          trueFalse: { ...prev.trueFalse, [q.id]: false },
-                        }));
-                      }
-                    }}
-                    disabled={examStatus === 'submitted'}
-                    className={`px-4 py-1.5 rounded-md text-xs font-semibold border transition-colors cursor-pointer ${
-                      userVal === false
-                        ? 'bg-red-600 text-white border-red-600'
-                        : 'bg-transparent text-stone-700 dark:text-stone-300 border-stone-300/80 dark:border-stone-700 hover:bg-stone-100/50 dark:hover:bg-stone-800/40'
-                    }`}
-                  >
-                    错误 (✕)
-                  </button>
-
-                  {examStatus === 'submitted' && (
-                    <div className="ml-2 text-xs font-mono font-bold">
-                      {isCorrect ? (
-                        <span className="text-emerald-600 dark:text-emerald-400 flex items-center gap-1">
-                          <CheckCircle2 className="w-4 h-4" /> 答对 (+1分)
-                        </span>
-                      ) : (
-                        <span className="text-red-500 flex items-center gap-1">
-                          <XCircle className="w-4 h-4" /> 答错 (正确判定为：{q.isCorrect ? '正确' : '错误'})
-                        </span>
-                      )}
-                    </div>
-                  )}
-                </div>
-
-                {examStatus === 'submitted' && q.errorCorrection && (
-                  <div className="mt-3 border-l-2 border-stone-400/60 dark:border-stone-600/60 pl-3 text-xs text-stone-600 dark:text-stone-400">
-                    <strong>辨析与改错要点：</strong>
-                    <MathText text={q.errorCorrection} />
-                  </div>
-                )}
+          {(paper.calculations || []).map((q, idx) => (
+            <div
+              key={q.id}
+              className="pb-6 border-b border-dashed border-stone-300/70 dark:border-stone-700/70 last:border-b-0 last:pb-0"
+            >
+              <div className="text-xs sm:text-sm font-semibold text-slate-900 dark:text-slate-100 mb-3 leading-relaxed">
+                <span className="font-mono text-orange-700 dark:text-orange-400 mr-1.5">
+                  {idx + 1}.
+                </span>
+                <MathText text={q.question} /> ({q.totalPoints}分)
               </div>
-            );
-          })}
+
+              <textarea
+                value={answers.calculations?.[q.id] || ''}
+                onChange={(e) =>
+                  setAnswers((prev) => ({
+                    ...prev,
+                    calculations: { ...(prev.calculations || {}), [q.id]: e.target.value },
+                  }))
+                }
+                disabled={examStatus === 'submitted'}
+                placeholder="写出核心公式与分步计算过程..."
+                className="w-full h-32 p-3 rounded-lg bg-stone-50/70 dark:bg-stone-900/40 border border-stone-300/80 dark:border-stone-700 text-xs sm:text-sm text-slate-800 dark:text-slate-200 focus:outline-none focus:ring-2 focus:ring-orange-500/40 disabled:opacity-80"
+              />
+
+              {examStatus === 'submitted' && (
+                <div className="mt-3 border-l-2 border-stone-400/60 dark:border-stone-600/60 pl-4 space-y-3">
+                  <div className="text-xs font-semibold text-stone-700 dark:text-stone-300">
+                    参考分步解答 (共{q.totalPoints}分)：
+                  </div>
+                  <div className="text-xs sm:text-sm text-slate-800 dark:text-slate-200">
+                    <MarkdownViewer content={q.sampleAnswer} />
+                  </div>
+                  <div className="space-y-1.5 pt-2 border-t border-dashed border-stone-300/70 dark:border-stone-700/70">
+                    {(q.rubricPoints || []).map((r, rIdx) => {
+                      const isChecked = subjectiveScores.calcScores?.[q.id]?.[rIdx] ?? true;
+                      return (
+                        <label
+                          key={rIdx}
+                          className="flex items-start gap-2 text-xs text-stone-700 dark:text-stone-300 cursor-pointer"
+                        >
+                          <input
+                            type="checkbox"
+                            checked={isChecked}
+                            onChange={(e) => {
+                              const checked = e.target.checked;
+                              setSubjectiveScores((prev) => ({
+                                ...prev,
+                                calcScores: {
+                                  ...(prev.calcScores || {}),
+                                  [q.id]: {
+                                    ...(prev.calcScores?.[q.id] || {}),
+                                    [rIdx]: checked,
+                                  },
+                                },
+                              }));
+                            }}
+                            className="mt-0.5 rounded text-orange-600 focus:ring-orange-500"
+                          />
+                          <span>
+                            <strong>步骤 {rIdx + 1} ({r.score}分)：</strong> <MathText text={r.point} />
+                          </span>
+                        </label>
+                      );
+                    })}
+                  </div>
+                </div>
+              )}
+            </div>
+          ))}
         </div>
       </div>
 
-      {/* Section 5: Short Answer (3 questions, 20pt) */}
+      {/* Section 5: Short Answer (4 questions, 25pt) */}
       <div id="section-short">
         <div className="flex items-center justify-between mb-5 pb-2.5 border-b-2 border-double border-stone-400/70 dark:border-stone-600/70">
           <h3 className="text-base font-bold text-slate-900 dark:text-white flex items-center gap-2">
             <span className="font-mono font-bold text-pink-700 dark:text-pink-400">五、</span>
-            简答题 (共3小题，第1、2题各6分，第3题8分，共20分)
+            简答题 (共4小题，第1~3题各6分，第4题7分，共25分)
           </h3>
         </div>
 

@@ -26,7 +26,10 @@ export interface UserMasteryState {
   // Practice single-choice memorized & starred IDs (1..40)
   choiceMemorized?: number[];
   choiceStarred?: number[];
-  // Practice true/false memorized & starred IDs (1..30)
+  // Practice calculation memorized & starred IDs (1..10)
+  calcMemorized?: number[];
+  calcStarred?: number[];
+  // Deprecated T/F compatibility fields
   tfMemorized?: number[];
   tfStarred?: number[];
   // Practice fill-in memorized & starred IDs (1..40)
@@ -118,6 +121,17 @@ export interface ShortAnswerRubric {
   score: number;
 }
 
+export interface CalculationQuestion {
+  id: number;
+  title?: string;
+  question: string;
+  sampleAnswer: string;
+  rubricPoints: ShortAnswerRubric[];
+  totalPoints: number; // 10 pt
+  chapterId: number;
+  recitationQuestionId?: number;
+}
+
 export interface ShortAnswerQuestion {
   id: number;
   title?: string;
@@ -167,10 +181,10 @@ export interface ExamPaper {
   createdAt: number;
   durationMinutes: number; // 120
   terms: TerminologyQuestion[]; // 5 * 3 = 15 pt
-  fillIns: FillInQuestion[]; // 15 * 1 = 15 pt
-  singleChoices: SingleChoiceQuestion[]; // 15 * 1 = 15 pt
-  trueFalse: TrueFalseQuestion[]; // 15 * 1 = 15 pt
-  shortAnswers: ShortAnswerQuestion[]; // 6 + 6 + 8 = 20 pt
+  singleChoices: SingleChoiceQuestion[]; // 10 * 1 = 10 pt
+  fillIns: FillInQuestion[]; // 10 * 1 = 10 pt
+  calculations: CalculationQuestion[]; // 2 * 10 = 20 pt
+  shortAnswers: ShortAnswerQuestion[]; // 6 + 6 + 6 + 7 = 25 pt
   essay: EssayQuestion; // 20 pt
   totalPoints: number; // 100
 }
@@ -179,13 +193,15 @@ export interface ExamUserAnswers {
   terms: Record<number, string>;
   fillIns: Record<number, string[]>;
   singleChoices: Record<number, 'A' | 'B' | 'C' | 'D'>;
-  trueFalse: Record<number, boolean>;
+  calculations: Record<number, string>;
+  trueFalse?: Record<number, boolean>;
   shortAnswers: Record<number, string>;
   essay: Record<number, string>;
 }
 
 export interface ExamUserScores {
   termScores: Record<number, number>;
+  calcScores: Record<number, Record<number, boolean>>;
   shortAnswerScores: Record<number, Record<number, boolean>>;
   essayScores: { theory: number; mechanism: number; practice: number; conclusion: number };
 }
@@ -199,7 +215,8 @@ export interface ExamRecord {
     terminologyScore: number;
     fillInScore: number;
     singleChoiceScore: number;
-    trueFalseScore: number;
+    calculationScore: number;
+    trueFalseScore?: number;
     shortAnswerScore: number;
     essayScore: number;
   };

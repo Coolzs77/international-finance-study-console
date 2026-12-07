@@ -11,7 +11,7 @@ import {
 import {
   TerminologyQuestion,
   SingleChoiceQuestion,
-  TrueFalseQuestion,
+  CalculationQuestion,
   FillInQuestion,
   ShortAnswerQuestion,
   EssayQuestion,
@@ -24,12 +24,12 @@ import {
   TERM_PPT_REFS,
   FILL_PPT_REFS,
   CHOICE_PPT_REFS,
-  TF_PPT_REFS,
+  CALC_PPT_REFS,
   SHORT_PPT_REFS,
   ESSAY_PPT_REFS,
 } from '../data/pptRefs';
 
-export type PracticeTab = 'terms' | 'fill' | 'choice' | 'truefalse' | 'short' | 'essay';
+export type PracticeTab = 'terms' | 'fill' | 'choice' | 'calc' | 'short' | 'essay';
 export type StatusFilter = 'all' | 'unmemorized' | 'memorized' | 'starred';
 
 function useFilteredTabIndex<T extends { id: number }>(
@@ -98,7 +98,7 @@ interface PracticeCanvasProps {
   searchQuery?: string;
   terms: TerminologyQuestion[];
   singleChoices: SingleChoiceQuestion[];
-  trueFalse: TrueFalseQuestion[];
+  calculations: CalculationQuestion[];
   fillIns: FillInQuestion[];
   shortAnswers?: ShortAnswerQuestion[];
   essays?: EssayQuestion[];
@@ -110,10 +110,10 @@ interface PracticeCanvasProps {
   onToggleChoiceMemorized?: (id: number) => void;
   choiceStarred?: number[];
   onToggleChoiceStarred?: (id: number) => void;
-  tfMemorized?: number[];
-  onToggleTfMemorized?: (id: number) => void;
-  tfStarred?: number[];
-  onToggleTfStarred?: (id: number) => void;
+  calcMemorized?: number[];
+  onToggleCalcMemorized?: (id: number) => void;
+  calcStarred?: number[];
+  onToggleCalcStarred?: (id: number) => void;
   fillMemorized?: number[];
   onToggleFillMemorized?: (id: number) => void;
   fillStarred?: number[];
@@ -130,8 +130,8 @@ interface PracticeCanvasProps {
   onJumpToTermIndex?: (idx: number) => void;
   currentChoiceIndex?: number;
   onJumpToChoiceIndex?: (idx: number) => void;
-  currentTfIndex?: number;
-  onJumpToTfIndex?: (idx: number) => void;
+  currentCalcIndex?: number;
+  onJumpToCalcIndex?: (idx: number) => void;
   currentFillIndex?: number;
   onJumpToFillIndex?: (idx: number) => void;
   currentShortIndex?: number;
@@ -146,7 +146,7 @@ export const PracticeCanvas: React.FC<PracticeCanvasProps> = ({
   searchQuery = '',
   terms,
   singleChoices,
-  trueFalse,
+  calculations,
   fillIns,
   shortAnswers = [],
   essays = [],
@@ -158,10 +158,10 @@ export const PracticeCanvas: React.FC<PracticeCanvasProps> = ({
   onToggleChoiceMemorized = () => {},
   choiceStarred = [],
   onToggleChoiceStarred = () => {},
-  tfMemorized = [],
-  onToggleTfMemorized = () => {},
-  tfStarred = [],
-  onToggleTfStarred = () => {},
+  calcMemorized = [],
+  onToggleCalcMemorized = () => {},
+  calcStarred = [],
+  onToggleCalcStarred = () => {},
   fillMemorized = [],
   onToggleFillMemorized = () => {},
   fillStarred = [],
@@ -178,8 +178,8 @@ export const PracticeCanvas: React.FC<PracticeCanvasProps> = ({
   onJumpToTermIndex,
   currentChoiceIndex,
   onJumpToChoiceIndex,
-  currentTfIndex,
-  onJumpToTfIndex,
+  currentCalcIndex,
+  onJumpToCalcIndex,
   currentFillIndex,
   onJumpToFillIndex,
   currentShortIndex,
@@ -250,14 +250,14 @@ export const PracticeCanvas: React.FC<PracticeCanvasProps> = ({
     );
   }, [singleChoices, normalizedQuery]);
 
-  const searchTrueFalse = useMemo(() => {
-    if (!normalizedQuery) return trueFalse;
-    return trueFalse.filter((q) =>
-      [q.statement, q.errorCorrection]
+  const searchCalculations = useMemo(() => {
+    if (!normalizedQuery) return calculations;
+    return calculations.filter((q) =>
+      [q.title, q.question, q.sampleAnswer]
         .filter(Boolean)
         .some((v) => v!.toLowerCase().includes(normalizedQuery))
     );
-  }, [trueFalse, normalizedQuery]);
+  }, [calculations, normalizedQuery]);
 
   const searchShortAnswers = useMemo(() => {
     if (!normalizedQuery) return shortAnswers;
@@ -290,9 +290,9 @@ export const PracticeCanvas: React.FC<PracticeCanvasProps> = ({
     () => searchChoices.filter((q) => matchesStatus(q.id, choiceMemorized, choiceStarred)),
     [searchChoices, matchesStatus, choiceMemorized, choiceStarred]
   );
-  const filteredTrueFalse = useMemo(
-    () => searchTrueFalse.filter((q) => matchesStatus(q.id, tfMemorized, tfStarred)),
-    [searchTrueFalse, matchesStatus, tfMemorized, tfStarred]
+  const filteredCalculations = useMemo(
+    () => searchCalculations.filter((q) => matchesStatus(q.id, calcMemorized, calcStarred)),
+    [searchCalculations, matchesStatus, calcMemorized, calcStarred]
   );
   const filteredShortAnswers = useMemo(
     () => searchShortAnswers.filter((q) => matchesStatus(q.id, shortMemorized, shortStarred)),
@@ -345,26 +345,24 @@ export const PracticeCanvas: React.FC<PracticeCanvasProps> = ({
     setShowChoiceExplanation(false);
   }, [choiceIdx, currentChoice?.id]);
 
-  // True/False drill state
+  // Calculation drill state
   const {
-    activeIdx: tfIdx,
-    setActiveIdx: setTfIdx,
-    currentItem: currentTF,
+    activeIdx: calcIdx,
+    setActiveIdx: setCalcIdx,
+    currentItem: currentCalc,
   } = useFilteredTabIndex(
-    trueFalse,
-    filteredTrueFalse,
-    currentTfIndex,
-    onJumpToTfIndex,
+    calculations,
+    filteredCalculations,
+    currentCalcIndex,
+    onJumpToCalcIndex,
     statusFilter,
     resetStatusFilter
   );
-  const [selectedTf, setSelectedTf] = useState<boolean | null>(null);
-  const [showTfExplanation, setShowTfExplanation] = useState<boolean>(false);
+  const [showCalcAnswer, setShowCalcAnswer] = useState<boolean>(false);
 
   useEffect(() => {
-    setSelectedTf(null);
-    setShowTfExplanation(false);
-  }, [tfIdx, currentTF?.id]);
+    setShowCalcAnswer(false);
+  }, [calcIdx, currentCalc?.id]);
 
   // Fill drill state
   const {
@@ -426,7 +424,7 @@ export const PracticeCanvas: React.FC<PracticeCanvasProps> = ({
   // Reset copied badge on item or tab change
   useEffect(() => {
     setCopied(false);
-  }, [activeTab, activeTermIdx, choiceIdx, tfIdx, fillIdx, shortIdx, essayIdx]);
+  }, [activeTab, activeTermIdx, choiceIdx, calcIdx, fillIdx, shortIdx, essayIdx]);
 
   // Keyboard navigation across all 6 tabs
   useEffect(() => {
@@ -475,25 +473,25 @@ export const PracticeCanvas: React.FC<PracticeCanvasProps> = ({
             onToggleChoiceStarred(currentChoice.id);
           }
         }
-      } else if (activeTab === 'truefalse') {
+      } else if (activeTab === 'calc') {
         if (e.key === 'j' || e.key === 'J' || e.key === 'ArrowLeft') {
           e.preventDefault();
-          setTfIdx((p) => Math.max(0, p - 1));
+          setCalcIdx((p) => Math.max(0, p - 1));
         } else if (e.key === 'k' || e.key === 'K' || e.key === 'ArrowRight') {
           e.preventDefault();
-          setTfIdx((p) => Math.min(Math.max(0, filteredTrueFalse.length - 1), p + 1));
+          setCalcIdx((p) => Math.min(Math.max(0, filteredCalculations.length - 1), p + 1));
         } else if (e.code === 'Space') {
           e.preventDefault();
-          setShowTfExplanation((p) => !p);
+          setShowCalcAnswer((p) => !p);
         } else if (e.key === 'm' || e.key === 'M') {
-          if (currentTF) {
+          if (currentCalc) {
             e.preventDefault();
-            onToggleTfMemorized(currentTF.id);
+            onToggleCalcMemorized(currentCalc.id);
           }
         } else if (e.key === 's' || e.key === 'S') {
-          if (currentTF) {
+          if (currentCalc) {
             e.preventDefault();
-            onToggleTfStarred(currentTF.id);
+            onToggleCalcStarred(currentCalc.id);
           }
         }
       } else if (activeTab === 'fill') {
@@ -571,8 +569,8 @@ export const PracticeCanvas: React.FC<PracticeCanvasProps> = ({
     activeTermIdx,
     filteredChoices.length,
     currentChoice,
-    filteredTrueFalse.length,
-    currentTF,
+    filteredCalculations.length,
+    currentCalc,
     filteredFillIns.length,
     currentFill,
     filteredShortAnswers.length,
@@ -583,8 +581,8 @@ export const PracticeCanvas: React.FC<PracticeCanvasProps> = ({
     onToggleTermStarred,
     onToggleChoiceMemorized,
     onToggleChoiceStarred,
-    onToggleTfMemorized,
-    onToggleTfStarred,
+    onToggleCalcMemorized,
+    onToggleCalcStarred,
     onToggleFillMemorized,
     onToggleFillStarred,
     onToggleShortMemorized,
@@ -620,13 +618,13 @@ export const PracticeCanvas: React.FC<PracticeCanvasProps> = ({
           starred: choiceStarred,
           total: singleChoices.length,
         };
-      case 'truefalse':
+      case 'calc':
         return {
-          items: searchTrueFalse,
-          filtered: filteredTrueFalse,
-          memorized: tfMemorized,
-          starred: tfStarred,
-          total: trueFalse.length,
+          items: searchCalculations,
+          filtered: filteredCalculations,
+          memorized: calcMemorized,
+          starred: calcStarred,
+          total: calculations.length,
         };
       case 'short':
         return {
@@ -663,11 +661,11 @@ export const PracticeCanvas: React.FC<PracticeCanvasProps> = ({
     choiceMemorized,
     choiceStarred,
     singleChoices.length,
-    searchTrueFalse,
-    filteredTrueFalse,
-    tfMemorized,
-    tfStarred,
-    trueFalse.length,
+    searchCalculations,
+    filteredCalculations,
+    calcMemorized,
+    calcStarred,
+    calculations.length,
     searchShortAnswers,
     filteredShortAnswers,
     shortMemorized,
@@ -708,7 +706,7 @@ export const PracticeCanvas: React.FC<PracticeCanvasProps> = ({
     { id: 'terms', label: '名词解释', count: filteredTerms.length },
     { id: 'fill', label: '填空题', count: filteredFillIns.length },
     { id: 'choice', label: '单选题', count: filteredChoices.length },
-    { id: 'truefalse', label: '判断改错题', count: filteredTrueFalse.length },
+    { id: 'calc', label: '计算题', count: filteredCalculations.length },
     { id: 'short', label: '简答题', count: filteredShortAnswers.length },
     { id: 'essay', label: '论述题', count: filteredEssays.length },
   ];
@@ -725,8 +723,8 @@ export const PracticeCanvas: React.FC<PracticeCanvasProps> = ({
       ? `terms-${currentTerm?.id ?? 0}`
       : activeTab === 'choice'
       ? `choice-${currentChoice?.id ?? 0}`
-      : activeTab === 'truefalse'
-      ? `tf-${currentTF?.id ?? 0}`
+      : activeTab === 'calc'
+      ? `calc-${currentCalc?.id ?? 0}`
       : activeTab === 'fill'
       ? `fill-${currentFill?.id ?? 0}`
       : activeTab === 'short'
@@ -738,8 +736,8 @@ export const PracticeCanvas: React.FC<PracticeCanvasProps> = ({
       ? activeTermIdx
       : activeTab === 'choice'
       ? choiceIdx
-      : activeTab === 'truefalse'
-      ? tfIdx
+      : activeTab === 'calc'
+      ? calcIdx
       : activeTab === 'fill'
       ? fillIdx
       : activeTab === 'short'
@@ -1091,35 +1089,38 @@ export const PracticeCanvas: React.FC<PracticeCanvasProps> = ({
         </div>
       )}
 
-      {/* Tab 3: True / False Drill */}
-      {activeTab === 'truefalse' && currentTF && (
+      {/* Tab 3: Calculation Drill */}
+      {activeTab === 'calc' && currentCalc && (
         <div className="flex-1 flex flex-col overflow-hidden">
           <div className="px-3 pt-3 sm:px-5 sm:pt-4 shrink-0">
             <ClayQuestionNav
-              key="truefalse"
-              currentIndex={tfIdx}
-              totalFiltered={filteredTrueFalse.length}
-              onPrev={() => setTfIdx((p) => Math.max(0, p - 1))}
-              onNext={() => setTfIdx((p) => Math.min(Math.max(0, filteredTrueFalse.length - 1), p + 1))}
-              onJumpToIndex={(idx) => setTfIdx(idx)}
-              allItemIds={filteredTrueFalse.map((q) => q.id)}
-              completedItemIds={tfMemorized}
-              starredItemIds={tfStarred}
-              isMemorized={tfMemorized.includes(currentTF.id)}
-              onToggleMemorized={() => onToggleTfMemorized(currentTF.id)}
+              key="calc"
+              currentIndex={calcIdx}
+              totalFiltered={filteredCalculations.length}
+              onPrev={() => setCalcIdx((p) => Math.max(0, p - 1))}
+              onNext={() => setCalcIdx((p) => Math.min(Math.max(0, filteredCalculations.length - 1), p + 1))}
+              onJumpToIndex={(idx) => setCalcIdx(idx)}
+              allItemIds={filteredCalculations.map((q) => q.id)}
+              completedItemIds={calcMemorized}
+              starredItemIds={calcStarred}
+              isMemorized={calcMemorized.includes(currentCalc.id)}
+              onToggleMemorized={() => onToggleCalcMemorized(currentCalc.id)}
               actionLabel="掌握"
-              isStarred={tfStarred.includes(currentTF.id)}
-              onToggleStar={() => onToggleTfStarred(currentTF.id)}
-              revealed={showTfExplanation}
-              onToggleRevealed={() => setShowTfExplanation((p) => !p)}
-              toggleLabel="解析"
+              isStarred={calcStarred.includes(currentCalc.id)}
+              onToggleStar={() => onToggleCalcStarred(currentCalc.id)}
+              revealed={showCalcAnswer}
+              onToggleRevealed={() => setShowCalcAnswer((p) => !p)}
+              toggleLabel="解答"
               onCopy={() => {
+                const rubricText = (currentCalc.rubricPoints || [])
+                  .map((r, i) => `${i + 1}. ${r.point} (${r.score}分)`)
+                  .join('\n');
                 triggerCopy(
-                  `【判断改错 #${currentTF.id}】${currentTF.statement}\n判断：${currentTF.isCorrect ? '正确 (√)' : '错误 (×)'}\n解析：${currentTF.errorCorrection}`
+                  `【计算题 #${currentCalc.id}】(${currentCalc.totalPoints}分) ${currentCalc.question}\n\n参考分步解答：\n${currentCalc.sampleAnswer}${rubricText ? `\n\n采分点：\n${rubricText}` : ''}`
                 );
               }}
               isCopied={copied}
-              modeBadge="判断改错题"
+              modeBadge="计算题"
             />
           </div>
 
@@ -1128,92 +1129,97 @@ export const PracticeCanvas: React.FC<PracticeCanvasProps> = ({
               <article className={`book-page ${bookTurnClass} w-full min-h-[320px] p-6 sm:p-9 flex flex-col justify-between gap-6`}>
                 {/* Top Marginalia */}
                 <div className="book-marginalia flex flex-wrap items-center justify-between gap-2 text-xs text-stone-600 dark:text-stone-400">
-                  <div className="flex items-center gap-3">
+                  <div className="flex flex-wrap items-center gap-3">
                     <span className="font-mono font-bold text-stone-800 dark:text-stone-200">
-                      判断改错 #{currentTF.id}
+                      计算题 #{currentCalc.id}
                     </span>
-                    {currentTF.recitationQuestionId && (
+                    <span>{getChapterTitle(currentCalc.chapterId)}</span>
+                    <span className="font-mono font-bold text-amber-700 dark:text-amber-400">
+                      {currentCalc.totalPoints} 分
+                    </span>
+                    {currentCalc.recitationQuestionId && (
                       <span className="font-medium">
-                        源自全书速记 #{currentTF.recitationQuestionId}
+                        源自全书速记 #{currentCalc.recitationQuestionId}
                       </span>
                     )}
                   </div>
                 </div>
 
-                {/* Statement & Answer Buttons */}
-                <div className="space-y-6">
+                {/* Question & Expandable Sample Answer / Rubric */}
+                <div className="space-y-5">
+                  {currentCalc.title && (
+                    <div className="text-xs font-bold text-indigo-600 dark:text-indigo-400">
+                      题型：{currentCalc.title}
+                    </div>
+                  )}
                   <h3 className="text-[1.18em] font-bold text-slate-900 dark:text-white leading-relaxed">
-                    <span className="font-mono mr-1.5">{tfIdx + 1}.</span>
-                    <span><MathText text={currentTF.statement} /></span>
-                    {TF_PPT_REFS[currentTF.id] && (
+                    <span className="font-mono mr-1.5">{calcIdx + 1}.</span>
+                    <span><MathText text={currentCalc.question} /></span>
+                    {CALC_PPT_REFS[currentCalc.id] && (
                       <span className="font-mono text-[0.74em] font-semibold text-stone-600 dark:text-stone-400 ml-1">
-                        （{TF_PPT_REFS[currentTF.id]}）
+                        （{CALC_PPT_REFS[currentCalc.id]}）
                       </span>
                     )}
                   </h3>
 
-                  <div className="grid grid-cols-2 gap-4">
+                  {!showCalcAnswer ? (
                     <button
                       type="button"
-                      onClick={() => {
-                        setSelectedTf(true);
-                        setShowTfExplanation(true);
-                      }}
-                      className={`p-3.5 rounded-lg border flex items-center justify-center gap-2 font-bold transition text-sm cursor-pointer ${
-                        showTfExplanation
-                          ? currentTF.isCorrect
-                            ? 'bg-emerald-50/80 dark:bg-emerald-950/40 border-emerald-500 text-emerald-800 dark:text-emerald-200 font-bold'
-                            : selectedTf === true
-                            ? 'bg-rose-50/80 dark:bg-rose-950/40 border-rose-500 text-rose-800 dark:text-rose-200'
-                            : 'border-stone-300/80 dark:border-stone-700/80 text-stone-500'
-                          : 'border-stone-300/80 dark:border-stone-700/80 hover:bg-stone-50/70 dark:hover:bg-stone-800/40 text-slate-800 dark:text-slate-200'
-                      }`}
+                      onClick={() => setShowCalcAnswer(true)}
+                      className="w-full py-4 border-y border-dashed border-stone-300/80 dark:border-stone-700/80 text-center cursor-pointer hover:bg-stone-50/40 dark:hover:bg-stone-800/30 transition"
                     >
-                      <Check className="w-4 h-4 text-emerald-600" />
-                      <span>正确 (√)</span>
+                      <span className="text-sm text-stone-600 dark:text-stone-400 font-medium">
+                        展开分步解答与公式推导
+                      </span>
                     </button>
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setSelectedTf(false);
-                        setShowTfExplanation(true);
-                      }}
-                      className={`p-3.5 rounded-lg border flex items-center justify-center gap-2 font-bold transition text-sm cursor-pointer ${
-                        showTfExplanation
-                          ? !currentTF.isCorrect
-                            ? 'bg-emerald-50/80 dark:bg-emerald-950/40 border-emerald-500 text-emerald-800 dark:text-emerald-200 font-bold'
-                            : selectedTf === false
-                            ? 'bg-rose-50/80 dark:bg-rose-950/40 border-rose-500 text-rose-800 dark:text-rose-200'
-                            : 'border-stone-300/80 dark:border-stone-700/80 text-stone-500'
-                          : 'border-stone-300/80 dark:border-stone-700/80 hover:bg-stone-50/70 dark:hover:bg-stone-800/40 text-slate-800 dark:text-slate-200'
-                      }`}
-                    >
-                      <X className="w-4 h-4 text-rose-600" />
-                      <span>错误 (×)</span>
-                    </button>
-                  </div>
-
-                  {showTfExplanation && (
-                    <>
+                  ) : (
+                    <div className="space-y-5">
                       <hr className="book-divider" />
-                      <div className="space-y-2 text-xs">
-                        <div className="font-bold text-slate-900 dark:text-white text-sm">
-                          判断结果：本题陈述【{currentTF.isCorrect ? '正确 (√)' : '错误 (×)'}】
+                      <div className="space-y-2.5">
+                        <div className="text-xs font-bold text-emerald-700 dark:text-emerald-400 tracking-wide">
+                          参考分步解答
                         </div>
-                        <div className="text-stone-700 dark:text-stone-300 leading-relaxed text-xs sm:text-sm">
-                          <MathText text={currentTF.errorCorrection} />
+                        <div className="text-[1em] leading-relaxed text-slate-800 dark:text-slate-200">
+                          <MarkdownViewer content={currentCalc.sampleAnswer} />
                         </div>
                       </div>
-                    </>
+
+                      {currentCalc.rubricPoints && currentCalc.rubricPoints.length > 0 && (
+                        <>
+                          <hr className="book-divider" />
+                          <div className="space-y-2">
+                            <div className="text-xs font-bold text-amber-700 dark:text-amber-300">
+                              分步采分点（共 {currentCalc.totalPoints} 分）
+                            </div>
+                            <div className="divide-y divide-dashed divide-stone-300/70 dark:divide-stone-700/70">
+                              {currentCalc.rubricPoints.map((r, rIdx) => (
+                                <div
+                                  key={rIdx}
+                                  className="flex items-start justify-between gap-3 py-2 text-xs sm:text-sm text-stone-700 dark:text-stone-300"
+                                >
+                                  <span className="flex-1 leading-relaxed">
+                                    <span className="font-mono font-bold text-amber-600 dark:text-amber-400 mr-1.5">{rIdx + 1}.</span>
+                                    <MathText text={r.point} />
+                                  </span>
+                                  <span className="shrink-0 font-mono font-bold text-xs text-amber-700 dark:text-amber-300 tabular-nums">
+                                    {r.score} 分
+                                  </span>
+                                </div>
+                              ))}
+                            </div>
+                          </div>
+                        </>
+                      )}
+                    </div>
                   )}
                 </div>
 
                 {renderCardFooterActions(
-                  tfMemorized.includes(currentTF.id),
-                  () => onToggleTfMemorized(currentTF.id),
-                  tfStarred.includes(currentTF.id),
-                  () => onToggleTfStarred(currentTF.id),
-                  currentTF.chapterId
+                  calcMemorized.includes(currentCalc.id),
+                  () => onToggleCalcMemorized(currentCalc.id),
+                  calcStarred.includes(currentCalc.id),
+                  () => onToggleCalcStarred(currentCalc.id),
+                  currentCalc.chapterId
                 )}
               </article>
             </div>

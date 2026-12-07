@@ -11,7 +11,7 @@ import {
   terminologyQuestions,
   fillInQuestions,
   singleChoiceQuestions,
-  trueFalseQuestions,
+  calculationQuestions,
   shortAnswerQuestions,
   essayQuestions,
   generateMockExamPaper
@@ -189,20 +189,20 @@ assert(
 );
 
 // -----------------------------------------------------------------
-// 3. Exam Question Bank Assertions (36 Terms, 44 Fill-In, 72 Choice, 36 T/F, 20 Short, 6 Essay)
+// 3. Exam Question Bank Assertions (30 Terms, 40 Choice, 32 Fill-In, 10 Calc, 20 Short, 6 Essay)
 // -----------------------------------------------------------------
 console.log('\n--- 3. Exam Question Bank Verification ---');
 
 assert(
-  terminologyQuestions.length === 36,
-  'Terminology count is exactly 36',
-  `Expected 36, got ${terminologyQuestions.length}`
+  terminologyQuestions.length === 30,
+  'Terminology count is exactly 30',
+  `Expected 30, got ${terminologyQuestions.length}`
 );
 
 const allTermsValidChapters = terminologyQuestions.every(t => t.chapterId >= 1 && t.chapterId <= 8);
 assert(
   allTermsValidChapters,
-  'All 36 terms belong to Chapters 1-8',
+  'All 30 terms belong to Chapters 1-8',
   'Found term outside Chapters 1-8'
 );
 
@@ -214,32 +214,33 @@ const allTermsHave3PointBreakdown = terminologyQuestions.every(t =>
 );
 assert(
   allTermsHave3PointBreakdown,
-  'All 36 terms feature 3-point definitions (definition, nature, function/feature, totalPoints=3)',
+  'All 30 terms feature 3-point definitions (definition, nature, function/feature, totalPoints=3)',
   'Found term with missing rubric breakdown'
 );
 
 assert(
-  fillInQuestions.length === 44,
-  'Fill-in-the-blank question count is exactly 44',
-  `Expected 44, got ${fillInQuestions.length}`
+  fillInQuestions.length === 32,
+  'Fill-in-the-blank question count is exactly 32',
+  `Expected 32, got ${fillInQuestions.length}`
 );
 
 const allFillInsValid = fillInQuestions.every(q =>
   q.stem.includes('_____') &&
   q.answers.length > 0 &&
   q.points === 1 &&
-  q.chapterId >= 1 && q.chapterId <= 8
+  q.chapterId >= 1 && q.chapterId <= 8 &&
+  q.recitationQuestionId && q.recitationQuestionId >= 1 && q.recitationQuestionId <= 38
 );
 assert(
   allFillInsValid,
-  'All 44 fill-in questions contain blank placeholders, valid answers, and valid chapterId (1..8)',
-  'Found fill-in question with missing blank or answers'
+  'All 32 fill-in questions contain blank placeholders, valid answers, chapterId (1..8), and recitationQuestionId (1..38)',
+  'Found fill-in question with missing blank, answers, or recitationQuestionId'
 );
 
 assert(
-  singleChoiceQuestions.length === 72,
-  'Single choice question count is exactly 72 (44 base + 28 sample MCQs)',
-  `Expected 72, got ${singleChoiceQuestions.length}`
+  singleChoiceQuestions.length === 40,
+  'Single choice question count is exactly 40 (28 sample MCQs + 12 syllabus MCQs)',
+  `Expected 40, got ${singleChoiceQuestions.length}`
 );
 
 const allSingleChoicesValid = singleChoiceQuestions.every(q =>
@@ -247,30 +248,33 @@ const allSingleChoicesValid = singleChoiceQuestions.every(q =>
   ['A', 'B', 'C', 'D'].includes(q.correctKey) &&
   q.rationale && q.rationale.length > 0 &&
   q.points === 1 &&
-  q.chapterId >= 1 && q.chapterId <= 8
+  q.chapterId >= 1 && q.chapterId <= 8 &&
+  q.recitationQuestionId && q.recitationQuestionId >= 1 && q.recitationQuestionId <= 38
 );
 assert(
   allSingleChoicesValid,
-  'All 72 single choice questions feature complete ABCD options, valid key, rationale, and chapterId (1..8)',
-  'Found single choice question with invalid options or missing rationale'
+  'All 40 single choice questions feature ABCD options, valid key, rationale, chapterId (1..8), and recitationQuestionId (1..38)',
+  'Found single choice question with invalid options, rationale, or recitationQuestionId'
 );
 
 assert(
-  trueFalseQuestions.length === 36,
-  'True/False question count is exactly 36',
-  `Expected 36, got ${trueFalseQuestions.length}`
+  calculationQuestions.length === 10,
+  'Calculation question count is exactly 10',
+  `Expected 10, got ${calculationQuestions.length}`
 );
 
-const allTrueFalseValid = trueFalseQuestions.every(q =>
-  typeof q.isCorrect === 'boolean' &&
-  q.errorCorrection && q.errorCorrection.length > 0 &&
-  q.points === 1 &&
-  q.chapterId >= 1 && q.chapterId <= 8
-);
+const allCalculationsValid = calculationQuestions.every(q => {
+  const sumRubric = q.rubricPoints.reduce((s, r) => s + r.score, 0);
+  return q.totalPoints === 10 &&
+    Math.abs(sumRubric - 10) < 0.01 &&
+    q.rubricPoints.length >= 2 &&
+    q.sampleAnswer && q.sampleAnswer.length > 0 &&
+    q.recitationQuestionId && q.recitationQuestionId >= 1 && q.recitationQuestionId <= 38;
+});
 assert(
-  allTrueFalseValid,
-  'All 36 True/False questions specify boolean value, error correction statement, and chapterId (1..8)',
-  'Found True/False question with missing boolean or correction'
+  allCalculationsValid,
+  'All 10 calculation questions have 10-pt rubrics, step-by-step sampleAnswer, and recitationQuestionId (1..38)',
+  'Found calculation question with mismatched rubric or missing fields'
 );
 
 assert(
@@ -281,13 +285,13 @@ assert(
 
 const allShortAnswersValid = shortAnswerQuestions.every(q => {
   const sumRubric = q.rubricPoints.reduce((s, r) => s + r.score, 0);
-  return (q.totalPoints === 6 || q.totalPoints === 8) &&
+  return (q.totalPoints === 6 || q.totalPoints === 7) &&
     Math.abs(sumRubric - q.totalPoints) < 0.01 &&
     q.rubricPoints.length >= 2;
 });
 assert(
   allShortAnswersValid,
-  'All 20 short answer questions have rubrics totaling exactly 6 or 8 points',
+  'All 20 short answer questions have rubrics totaling exactly 6 or 7 points',
   'Found short answer question with mismatched rubric points'
 );
 
@@ -321,34 +325,41 @@ assert(
 );
 
 assert(
-  mockPaper.fillIns.length === 15,
-  'Mock exam includes exactly 15 fill-in questions (15 pt)',
-  `Got ${mockPaper.fillIns.length}`
-);
-
-assert(
-  mockPaper.singleChoices.length === 15,
-  'Mock exam includes exactly 15 single choice questions (15 pt)',
+  mockPaper.singleChoices.length === 10,
+  'Mock exam includes exactly 10 single choice questions (10 pt)',
   `Got ${mockPaper.singleChoices.length}`
 );
 
 assert(
-  mockPaper.trueFalse.length === 15,
-  'Mock exam includes exactly 15 True/False questions (15 pt)',
-  `Got ${mockPaper.trueFalse.length}`
+  mockPaper.fillIns.length === 10,
+  'Mock exam includes exactly 10 fill-in questions (10 pt)',
+  `Got ${mockPaper.fillIns.length}`
 );
 
 assert(
-  mockPaper.shortAnswers.length === 3,
-  'Mock exam includes exactly 3 short answer questions (20 pt)',
+  mockPaper.calculations.length === 2,
+  'Mock exam includes exactly 2 calculation questions (20 pt)',
+  `Got ${mockPaper.calculations.length}`
+);
+
+assert(
+  mockPaper.shortAnswers.length === 4,
+  'Mock exam includes exactly 4 short answer questions (25 pt)',
   `Got ${mockPaper.shortAnswers.length}`
+);
+
+const calcTotal = mockPaper.calculations.reduce((s, q) => s + q.totalPoints, 0);
+assert(
+  calcTotal === 20,
+  'Mock exam calculation questions sum to exactly 20 points (10 + 10)',
+  `Expected 20, got ${calcTotal}`
 );
 
 const shortAnswerTotal = mockPaper.shortAnswers.reduce((s, q) => s + q.totalPoints, 0);
 assert(
-  shortAnswerTotal === 20,
-  'Mock exam short answer questions sum to exactly 20 points (6 + 6 + 8)',
-  `Expected 20, got ${shortAnswerTotal}`
+  shortAnswerTotal === 25,
+  'Mock exam short answer questions sum to exactly 25 points (6 + 6 + 6 + 7)',
+  `Expected 25, got ${shortAnswerTotal}`
 );
 
 assert(
@@ -361,13 +372,13 @@ const totalExamPoints =
   mockPaper.terms.reduce((s, t) => s + (t.totalPoints ?? 3), 0) +
   mockPaper.fillIns.reduce((s, f) => s + f.points, 0) +
   mockPaper.singleChoices.reduce((s, c) => s + c.points, 0) +
-  mockPaper.trueFalse.reduce((s, tf) => s + tf.points, 0) +
+  calcTotal +
   shortAnswerTotal +
   mockPaper.essay.totalPoints;
 
 assert(
   totalExamPoints === 100,
-  'Mock exam paper total strictly matches 100 points (15 + 15 + 15 + 15 + 20 + 20 = 100)',
+  'Mock exam paper total strictly matches 100 points (15 + 10 + 10 + 20 + 25 + 20 = 100)',
   `Expected 100, got ${totalExamPoints}`
 );
 

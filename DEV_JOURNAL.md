@@ -148,3 +148,41 @@ flowchart TD
 
 ### 5. 验证结果与可复现方法 (Verification & Reproduction)
 - 本地已通过 `verifyData.ts`（38 题速记 + 6 题作业 + 72 题单选 + 100 分模考）与 `verifyHomeworkHierarchy.ts`（6/6 全过），待 `@katex-ui` 完成后由 `@verifier` 统一运行完整 QA 套件、`verifyPracticeUI.tsx`（含 KaTeX 断言）、`npm run build` 与 Chrome E2E。
+
+---
+
+## 第 4 轮 [2026-12-07 17:51]：按真实期末六大题型重编题型专项与 100 分模考题库（方案 A）
+
+### 1. 本轮需求与目标 (User Intent & Goal)
+- 将题型专项与期末模考从原先的“判断改错题”全面重编为《国际金融》第 13 周老师公布的真实期末六大题型：**名词解释、单项选择题、填空题、计算题、简答题、论述题**。
+- 严格保证 100 分模考分值构成：`5 名词(15分) + 10 单选(10分) + 10 填空(10分) + 2 计算(20分) + 4 简答(6+6+6+7=25分) + 1 论述(20分) = 100 分`。
+- 全部选择题（40 题，含置顶 28 道考前样板单选）、填空题（32 题）与计算题（10 题）均关联有效 `recitationQuestionId`（1..38），并接入 KaTeX 数学公式。
+
+### 2. 核心技术实现与代码改动 (Implementation & Changes)
+- [`types.ts`](file:///e:/workspace/international-finance-study-console/src/data/types.ts)：新增 `CalculationQuestion` 接口，更新 `UserMasteryState`（`calcMemorized` / `calcStarred`）、`ExamPaper`（`calculations`）、`ExamUserAnswers`、`ExamUserScores`（`calcScores`）及 `ExamRecord`。
+- [`terminology.ts`](file:///e:/workspace/international-finance-study-console/src/data/terminology.ts)：按 8 章考纲重写 30 道核心名词解释（含 `\\(...\\)` 公式）。
+- [`examData.ts`](file:///e:/workspace/international-finance-study-console/src/data/examData.ts) 与 [`exam.ts`](file:///e:/workspace/international-finance-study-console/src/data/exam.ts)：重编 40 道单选（#1–#28 为考前样板单选）、32 道填空、10 道传统外汇计算题（10 分/题，含分步 KaTeX 公式与评分细则）、20 道简答（6 分/7 分）与 6 道论述（20 分），重写 `generateMockExamPaper` 组卷逻辑并导出 `calculationBank`。
+- [`pptRefs.ts`](file:///e:/workspace/international-finance-study-console/src/data/pptRefs.ts)：新增 `CALC_PPT_REFS` 并全量对齐 1..38 号考纲速记页码。
+- [`verifyData.ts`](file:///e:/workspace/international-finance-study-console/tests/verifyData.ts)、[`verifyPracticeUI.tsx`](file:///e:/workspace/international-finance-study-console/tests/verifyPracticeUI.tsx)、[`verify_suite.mjs`](file:///e:/workspace/international-finance-study-console/verify_suite.mjs)：同步更新真实六大题型与 100 分模考断言。
+
+### 3. 架构与机制演进图 (Architectural Evolution Diagram)
+
+```mermaid
+flowchart LR
+    Types["types.ts<br/>CalculationQuestion & ExamPaper"] --> ExamData["examData.ts<br/>30名词 / 40单选 / 32填空 / 10计算 / 20简答 / 6论述"]
+    ExamData --> Gen["generateMockExamPaper (100分)<br/>5×3 + 10×1 + 10×1 + 2×10 + (6+6+6+7) + 20"]
+    ExamData --> ExamExport["exam.ts (calculationBank)"]
+```
+
+- **机制解析（六大题型组卷与分值闭环）**：`generateMockExamPaper` 从 6 分简答池（12 题）抽取 3 题、7 分简答池（8 题）抽取 1 题凑足 25 分，再与 2 道 10 分计算题（20 分）、10 道单选（10 分）、10 道填空（10 分）、5 道名词（15 分）及 1 道论述（20 分）严格相加等于 100 分。
+
+```mermaid
+flowchart TD
+    Rec38["全书速记 1..38"] <-->|recitationQuestionId| Banks["40单选 / 32填空 / 10计算"]
+    Banks --> PPTRefs["pptRefs.ts<br/>CHOICE / FILL / CALC_PPT_REFS"]
+```
+
+- **机制解析（考点溯源索引）**：全部单选、填空与计算题均绑定 `1..38` 号考纲速记卡，并在 `pptRefs.ts` 中映射对应课件页码，实现练习卡片一键回溯原始讲义。
+
+### 4. 验证结果与可复现方法 (Verification & Reproduction)
+- 已运行 `npx tsx tests/verifyData.ts` 校验六大题型数据与 100 分模考结构，待 `@katex-ui` 完成界面升级后由 `@verifier` 执行完整 QA 套件、`npm run build`、Chrome E2E 与 `npm run deploy`。

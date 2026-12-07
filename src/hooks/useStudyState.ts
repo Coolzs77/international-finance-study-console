@@ -12,8 +12,8 @@ const defaultState: UserMasteryState = {
   termStarred: [],
   choiceMemorized: [],
   choiceStarred: [],
-  tfMemorized: [],
-  tfStarred: [],
+  calcMemorized: [],
+  calcStarred: [],
   fillMemorized: [],
   fillStarred: [],
   shortMemorized: [],
@@ -33,8 +33,8 @@ function normalizeState(parsed: Partial<UserMasteryState> | null | undefined): U
     termStarred: Array.isArray(parsed.termStarred) ? parsed.termStarred : [],
     choiceMemorized: Array.isArray(parsed.choiceMemorized) ? parsed.choiceMemorized : [],
     choiceStarred: Array.isArray(parsed.choiceStarred) ? parsed.choiceStarred : [],
-    tfMemorized: Array.isArray(parsed.tfMemorized) ? parsed.tfMemorized : [],
-    tfStarred: Array.isArray(parsed.tfStarred) ? parsed.tfStarred : [],
+    calcMemorized: Array.isArray(parsed.calcMemorized) ? parsed.calcMemorized : [],
+    calcStarred: Array.isArray(parsed.calcStarred) ? parsed.calcStarred : [],
     fillMemorized: Array.isArray(parsed.fillMemorized) ? parsed.fillMemorized : [],
     fillStarred: Array.isArray(parsed.fillStarred) ? parsed.fillStarred : [],
     shortMemorized: Array.isArray(parsed.shortMemorized) ? parsed.shortMemorized : [],
@@ -133,8 +133,8 @@ export function useStudyState() {
         | 'termStarred'
         | 'choiceMemorized'
         | 'choiceStarred'
-        | 'tfMemorized'
-        | 'tfStarred'
+        | 'calcMemorized'
+        | 'calcStarred'
         | 'fillMemorized'
         | 'fillStarred'
         | 'shortMemorized'
@@ -158,8 +158,8 @@ export function useStudyState() {
   const toggleTermStarred = useCallback((id: number) => toggleIdInField('termStarred', id), [toggleIdInField]);
   const toggleChoiceMemorized = useCallback((id: number) => toggleIdInField('choiceMemorized', id), [toggleIdInField]);
   const toggleChoiceStarred = useCallback((id: number) => toggleIdInField('choiceStarred', id), [toggleIdInField]);
-  const toggleTfMemorized = useCallback((id: number) => toggleIdInField('tfMemorized', id), [toggleIdInField]);
-  const toggleTfStarred = useCallback((id: number) => toggleIdInField('tfStarred', id), [toggleIdInField]);
+  const toggleCalcMemorized = useCallback((id: number) => toggleIdInField('calcMemorized', id), [toggleIdInField]);
+  const toggleCalcStarred = useCallback((id: number) => toggleIdInField('calcStarred', id), [toggleIdInField]);
   const toggleFillMemorized = useCallback((id: number) => toggleIdInField('fillMemorized', id), [toggleIdInField]);
   const toggleFillStarred = useCallback((id: number) => toggleIdInField('fillStarred', id), [toggleIdInField]);
   const toggleShortMemorized = useCallback((id: number) => toggleIdInField('shortMemorized', id), [toggleIdInField]);
@@ -191,8 +191,8 @@ export function useStudyState() {
     toggleTermStarred,
     toggleChoiceMemorized,
     toggleChoiceStarred,
-    toggleTfMemorized,
-    toggleTfStarred,
+    toggleCalcMemorized,
+    toggleCalcStarred,
     toggleFillMemorized,
     toggleFillStarred,
     toggleShortMemorized,

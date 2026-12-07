@@ -41,24 +41,24 @@ export interface RightSidebarProps {
   termStarredList?: number[];
   choiceMemorizedList?: number[];
   choiceStarredList?: number[];
-  tfMemorizedList?: number[];
-  tfStarredList?: number[];
+  calcMemorizedList?: number[];
+  calcStarredList?: number[];
   fillMemorizedList?: number[];
   fillStarredList?: number[];
   shortMemorizedList?: number[];
   shortStarredList?: number[];
   essayMemorizedList?: number[];
   essayStarredList?: number[];
-  practiceTab?: 'terms' | 'fill' | 'choice' | 'truefalse' | 'short' | 'essay';
+  practiceTab?: 'terms' | 'fill' | 'choice' | 'calc' | 'short' | 'essay';
   choiceCount?: number;
-  tfCount?: number;
+  calcCount?: number;
   fillCount?: number;
   shortCount?: number;
   essayCount?: number;
   currentChoiceIndex?: number;
   onSelectChoiceIndex?: (idx: number) => void;
-  currentTfIndex?: number;
-  onSelectTfIndex?: (idx: number) => void;
+  currentCalcIndex?: number;
+  onSelectCalcIndex?: (idx: number) => void;
   currentFillIndex?: number;
   onSelectFillIndex?: (idx: number) => void;
   currentShortIndex?: number;
@@ -89,10 +89,10 @@ interface MatrixCell {
 
 const EXAM_SECTIONS = [
   { id: 'sec-terms', title: '一、名词解释', meta: '5题 · 15分' },
-  { id: 'sec-fill', title: '二、填空题', meta: '15题 · 15分' },
-  { id: 'sec-choice', title: '三、单项选择题', meta: '15题 · 15分' },
-  { id: 'sec-tf', title: '四、判断改错题', meta: '15题 · 15分' },
-  { id: 'sec-short', title: '五、简答题', meta: '3题 · 20分' },
+  { id: 'sec-choice', title: '二、单项选择题', meta: '10题 · 10分' },
+  { id: 'sec-fill', title: '三、填空题', meta: '10题 · 10分' },
+  { id: 'sec-calc', title: '四、计算题', meta: '2题 · 20分' },
+  { id: 'sec-short', title: '五、简答题', meta: '4题 · 25分' },
   { id: 'sec-essay', title: '六、论述题', meta: '1题 · 20分' },
 ] as const;
 
@@ -115,8 +115,8 @@ export const RightSidebar: React.FC<RightSidebarProps> = ({
   termStarredList = [],
   choiceMemorizedList = [],
   choiceStarredList = [],
-  tfMemorizedList = [],
-  tfStarredList = [],
+  calcMemorizedList = [],
+  calcStarredList = [],
   fillMemorizedList = [],
   fillStarredList = [],
   shortMemorizedList = [],
@@ -125,14 +125,14 @@ export const RightSidebar: React.FC<RightSidebarProps> = ({
   essayStarredList = [],
   practiceTab = 'terms',
   choiceCount = 40,
-  tfCount = 30,
-  fillCount = 40,
+  calcCount = 10,
+  fillCount = 32,
   shortCount = 20,
   essayCount = 6,
   currentChoiceIndex = 0,
   onSelectChoiceIndex,
-  currentTfIndex = 0,
-  onSelectTfIndex,
+  currentCalcIndex = 0,
+  onSelectCalcIndex,
   currentFillIndex = 0,
   onSelectFillIndex,
   currentShortIndex = 0,
@@ -264,7 +264,7 @@ export const RightSidebar: React.FC<RightSidebarProps> = ({
     }
 
     const indexPracticeMap: Record<
-      'fill' | 'choice' | 'truefalse' | 'short' | 'essay',
+      'fill' | 'choice' | 'calc' | 'short' | 'essay',
       {
         label: string;
         count: number;
@@ -290,13 +290,13 @@ export const RightSidebar: React.FC<RightSidebarProps> = ({
         starred: choiceStarredList,
         onSelect: onSelectChoiceIndex,
       },
-      truefalse: {
-        label: '判断改错',
-        count: tfCount,
-        currentIdx: currentTfIndex,
-        memorized: tfMemorizedList,
-        starred: tfStarredList,
-        onSelect: onSelectTfIndex,
+      calc: {
+        label: '计算题',
+        count: calcCount,
+        currentIdx: currentCalcIndex,
+        memorized: calcMemorizedList,
+        starred: calcStarredList,
+        onSelect: onSelectCalcIndex,
       },
       short: {
         label: '简答题',
@@ -364,11 +364,11 @@ export const RightSidebar: React.FC<RightSidebarProps> = ({
     choiceMemorizedList,
     choiceStarredList,
     onSelectChoiceIndex,
-    tfCount,
-    currentTfIndex,
-    tfMemorizedList,
-    tfStarredList,
-    onSelectTfIndex,
+    calcCount,
+    currentCalcIndex,
+    calcMemorizedList,
+    calcStarredList,
+    onSelectCalcIndex,
     shortCount,
     currentShortIndex,
     shortMemorizedList,

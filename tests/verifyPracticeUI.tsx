@@ -6,7 +6,7 @@ import { PracticeCanvas, PracticeTab } from '../src/components/PracticeCanvas';
 import { terminologyList } from '../src/data/terminology';
 import {
   singleChoiceQuestions,
-  trueFalseQuestions,
+  calculationQuestions,
   fillInQuestions,
   shortAnswerQuestions,
   essayQuestions,
@@ -66,7 +66,7 @@ const tabs: Array<{
   { tab: 'terms', badge: '名词解释', toggle: '定义' },
   { tab: 'fill', badge: '填空题', toggle: '答案' },
   { tab: 'choice', badge: '单选题', toggle: '解析' },
-  { tab: 'truefalse', badge: '判断改错题', toggle: '解析' },
+  { tab: 'calc', badge: '计算题', toggle: '解答' },
   { tab: 'short', badge: '简答题', toggle: '答案' },
   { tab: 'essay', badge: '论述题', toggle: '答案' },
 ];
@@ -76,7 +76,7 @@ for (const { tab, badge, toggle } of tabs) {
     <PracticeCanvas
       terms={terminologyList}
       singleChoices={singleChoiceQuestions.map((q, i) => (i === 0 ? { ...q, recitationQuestionId: q.recitationQuestionId ?? 1 } : q))}
-      trueFalse={trueFalseQuestions.map((q, i) => (i === 0 ? { ...q, recitationQuestionId: q.recitationQuestionId ?? 1 } : q))}
+      calculations={calculationQuestions.map((q, i) => (i === 0 ? { ...q, recitationQuestionId: q.recitationQuestionId ?? 9 } : q))}
       fillIns={fillInQuestions.map((q, i) => (i === 0 ? { ...q, recitationQuestionId: q.recitationQuestionId ?? 1 } : q))}
       shortAnswers={shortAnswerQuestions}
       essays={essayQuestions}
@@ -88,10 +88,10 @@ for (const { tab, badge, toggle } of tabs) {
       onToggleChoiceMemorized={() => {}}
       choiceStarred={[3]}
       onToggleChoiceStarred={() => {}}
-      tfMemorized={[1]}
-      onToggleTfMemorized={() => {}}
-      tfStarred={[2]}
-      onToggleTfStarred={() => {}}
+      calcMemorized={[1]}
+      onToggleCalcMemorized={() => {}}
+      calcStarred={[2]}
+      onToggleCalcStarred={() => {}}
       fillMemorized={[1]}
       onToggleFillMemorized={() => {}}
       fillStarred={[2]}
@@ -107,7 +107,7 @@ for (const { tab, badge, toggle } of tabs) {
       activePracticeTab={tab}
       currentTermIndex={0}
       currentChoiceIndex={0}
-      currentTfIndex={0}
+      currentCalcIndex={0}
       currentFillIndex={0}
       currentShortIndex={0}
       currentEssayIndex={0}
@@ -118,7 +118,7 @@ for (const { tab, badge, toggle } of tabs) {
   assert(html.includes(toggle), `PracticeCanvas [${tab}] renders toggle button "${toggle}"`);
   assert(html.includes('掌握') && html.includes('收藏') && html.includes('复制'), `PracticeCanvas [${tab}] renders 掌握, 收藏, 复制 buttons`);
   assert(html.includes('已掌握:') && html.includes('已收藏:'), `PracticeCanvas [${tab}] displays mastered & starred summary counts`);
-  if (tab === 'fill' || tab === 'choice' || tab === 'truefalse') {
+  if (tab === 'fill' || tab === 'choice' || tab === 'calc') {
     assert(html.includes('源自全书速记 #'), `PracticeCanvas [${tab}] displays recitation source badge`);
   }
 }

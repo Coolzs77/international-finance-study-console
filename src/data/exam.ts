@@ -6,6 +6,7 @@ export * from './examData';
 export const termsBank = examData.terminologyQuestions;
 export const fillInBank = examData.fillInQuestions;
 export const singleChoiceBank = examData.singleChoiceQuestions;
+export const calculationBank = examData.calculationQuestions;
 export const trueFalseBank = examData.trueFalseQuestions;
 export const shortAnswerBank = examData.shortAnswerQuestions;
 export const essayBank = examData.essayQuestions;
@@ -15,7 +16,7 @@ export const examQuestionBank = {
   terms: examData.terminologyQuestions,
   fillIns: examData.fillInQuestions,
   singleChoices: examData.singleChoiceQuestions,
-  trueFalse: examData.trueFalseQuestions,
+  calculations: examData.calculationQuestions,
   shortAnswers: examData.shortAnswerQuestions,
   essays: examData.essayQuestions,
 };

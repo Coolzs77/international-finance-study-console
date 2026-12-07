@@ -118,21 +118,21 @@ async function runTests() {
     assert(leftSidebarCode.includes('cleanTitle'), 'LeftSidebar formats clean chapter title without redundant prefix');
     assert(leftSidebarCode.includes('isCollapsed') && leftSidebarCode.includes('onToggleCollapse'), 'LeftSidebar supports collapsing and expanding');
 
-    // 15. Check PracticeCanvas properly accesses single choice and true-false fields, and avoids flapping verbose buttons
+    // 15. Check PracticeCanvas properly accesses single choice and calculation fields, and avoids flapping verbose buttons
     const practiceCode = fs.readFileSync(path.join(ROOT_DIR, 'src/components/PracticeCanvas.tsx'), 'utf-8');
     assert(practiceCode.includes('currentChoice.options[key]') && practiceCode.includes('currentChoice.rationale'), 'PracticeCanvas accesses singleChoice options and rationale correctly');
-    assert(practiceCode.includes('currentTF.statement') && practiceCode.includes('currentTF.errorCorrection'), 'PracticeCanvas accesses trueFalse statement and errorCorrection correctly');
-    assert(practiceCode.includes('currentChoiceIndex') && practiceCode.includes('currentTfIndex'), 'PracticeCanvas supports external question index jumping');
+    assert(practiceCode.includes('currentCalc.question') && practiceCode.includes('currentCalc.sampleAnswer'), 'PracticeCanvas accesses calculation question and sampleAnswer correctly');
+    assert(practiceCode.includes('currentChoiceIndex') && practiceCode.includes('currentCalcIndex'), 'PracticeCanvas supports external question index jumping');
     assert(!practiceCode.includes('揭开参考关键词 (Space)'), 'PracticeCanvas eliminated verbose 揭开参考关键词 (Space) button');
 
     // 16. Check RightSidebar has clickable buttons for all 6 practice types
     assert(
       rightSidebarCode.includes('onSelectChoiceIndex') &&
-      rightSidebarCode.includes('onSelectTfIndex') &&
+      rightSidebarCode.includes('onSelectCalcIndex') &&
       rightSidebarCode.includes('onSelectFillIndex') &&
       rightSidebarCode.includes('onSelectShortIndex') &&
       rightSidebarCode.includes('onSelectEssayIndex'),
-      'RightSidebar has clickable buttons for choice, truefalse, fill, short, and essay drills'
+      'RightSidebar has clickable buttons for choice, calc, fill, short, and essay drills'
     );
 
     // 16b. Check redesigned RightSidebar tabs, clickable outline, dynamic term count, collapse, and a11y
@@ -162,19 +162,19 @@ async function runTests() {
       practiceCode.includes('key="terms"') &&
       practiceCode.includes('key="fill"') &&
       practiceCode.includes('key="choice"') &&
-      practiceCode.includes('key="truefalse"') &&
+      practiceCode.includes('key="calc"') &&
       practiceCode.includes('key="short"') &&
       practiceCode.includes('key="essay"') &&
       practiceCode.includes('modeBadge="名词解释"') &&
       practiceCode.includes('modeBadge="填空题"') &&
       practiceCode.includes('modeBadge="单选题"') &&
-      practiceCode.includes('modeBadge="判断改错题"') &&
+      practiceCode.includes('modeBadge="计算题"') &&
       practiceCode.includes('modeBadge="简答题"') &&
       practiceCode.includes('modeBadge="论述题"') &&
       practiceCode.includes('onToggleChoiceMemorized') &&
       practiceCode.includes('onToggleChoiceStarred') &&
-      practiceCode.includes('onToggleTfMemorized') &&
-      practiceCode.includes('onToggleTfStarred') &&
+      practiceCode.includes('onToggleCalcMemorized') &&
+      practiceCode.includes('onToggleCalcStarred') &&
       practiceCode.includes('onToggleFillMemorized') &&
       practiceCode.includes('onToggleFillStarred') &&
       practiceCode.includes('onToggleShortMemorized') &&

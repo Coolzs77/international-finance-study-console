@@ -32,7 +32,7 @@ import { terminologyList } from './data/terminology';
 import {
   fillInQuestions,
   singleChoiceQuestions,
-  trueFalseQuestions,
+  calculationQuestions,
   shortAnswerQuestions,
   essayQuestions,
 } from './data/examData';
@@ -47,8 +47,8 @@ export function App() {
     toggleTermStarred,
     toggleChoiceMemorized,
     toggleChoiceStarred,
-    toggleTfMemorized,
-    toggleTfStarred,
+    toggleCalcMemorized,
+    toggleCalcStarred,
     toggleFillMemorized,
     toggleFillStarred,
     toggleShortMemorized,
@@ -78,8 +78,8 @@ export function App() {
   const [searchQuery, setSearchQuery] = useState<string>('');
   const [activeFilter, setActiveFilter] = useState<'all' | 'memorized' | 'unmemorized' | 'starred'>('all');
   const [homeworkFilter, setHomeworkFilter] = useState<'all' | 'completed' | 'uncompleted' | 'starred'>('all');
-  const [practiceTab, setPracticeTab] = useState<'terms' | 'fill' | 'choice' | 'truefalse' | 'short' | 'essay'>(
-    initialNavState.practiceTab || 'terms'
+  const [practiceTab, setPracticeTab] = useState<'terms' | 'fill' | 'choice' | 'calc' | 'short' | 'essay'>(
+    initialNavState.practiceTab === 'truefalse' ? 'calc' : initialNavState.practiceTab || 'terms'
   );
 
   // Single Source of Truth for question navigation indices (0-based)
@@ -87,7 +87,7 @@ export function App() {
   const [homeworkIndex, setHomeworkIndex] = useState<number>(initialNavState.homeworkIndex || 0);
   const [practiceTermIndex, setPracticeTermIndex] = useState<number>(initialNavState.practiceTermIndex || 0);
   const [practiceChoiceIndex, setPracticeChoiceIndex] = useState<number>(initialNavState.practiceChoiceIndex || 0);
-  const [practiceTfIndex, setPracticeTfIndex] = useState<number>(initialNavState.practiceTfIndex || 0);
+  const [practiceCalcIndex, setPracticeCalcIndex] = useState<number>(initialNavState.practiceCalcIndex || 0);
   const [practiceFillIndex, setPracticeFillIndex] = useState<number>(initialNavState.practiceFillIndex || 0);
   const [practiceShortIndex, setPracticeShortIndex] = useState<number>(initialNavState.practiceShortIndex || 0);
   const [practiceEssayIndex, setPracticeEssayIndex] = useState<number>(initialNavState.practiceEssayIndex || 0);
@@ -105,7 +105,7 @@ export function App() {
           homeworkIndex,
           practiceTermIndex,
           practiceChoiceIndex,
-          practiceTfIndex,
+          practiceCalcIndex,
           practiceFillIndex,
           practiceShortIndex,
           practiceEssayIndex,
@@ -122,7 +122,7 @@ export function App() {
     homeworkIndex,
     practiceTermIndex,
     practiceChoiceIndex,
-    practiceTfIndex,
+    practiceCalcIndex,
     practiceFillIndex,
     practiceShortIndex,
     practiceEssayIndex,
@@ -425,8 +425,8 @@ export function App() {
       if (practiceTab === 'choice' && singleChoiceQuestions[practiceChoiceIndex]) {
         return singleChoiceQuestions[practiceChoiceIndex].stem;
       }
-      if (practiceTab === 'truefalse' && trueFalseQuestions[practiceTfIndex]) {
-        return trueFalseQuestions[practiceTfIndex].statement;
+      if (practiceTab === 'calc' && calculationQuestions[practiceCalcIndex]) {
+        return calculationQuestions[practiceCalcIndex].question;
       }
       if (practiceTab === 'short' && shortAnswerQuestions[practiceShortIndex]) {
         return shortAnswerQuestions[practiceShortIndex].question;
@@ -444,7 +444,7 @@ export function App() {
     currentTerm,
     practiceFillIndex,
     practiceChoiceIndex,
-    practiceTfIndex,
+    practiceCalcIndex,
     practiceShortIndex,
     practiceEssayIndex,
   ]);
@@ -495,8 +495,8 @@ export function App() {
     termStarredList: state.termStarred || [],
     choiceMemorizedList: state.choiceMemorized || [],
     choiceStarredList: state.choiceStarred || [],
-    tfMemorizedList: state.tfMemorized || [],
-    tfStarredList: state.tfStarred || [],
+    calcMemorizedList: state.calcMemorized || [],
+    calcStarredList: state.calcStarred || [],
     fillMemorizedList: state.fillMemorized || [],
     fillStarredList: state.fillStarred || [],
     shortMemorizedList: state.shortMemorized || [],
@@ -505,14 +505,14 @@ export function App() {
     essayStarredList: state.essayStarred || [],
     practiceTab,
     choiceCount: singleChoiceQuestions.length,
-    tfCount: trueFalseQuestions.length,
+    calcCount: calculationQuestions.length,
     fillCount: fillInQuestions.length,
     shortCount: shortAnswerQuestions.length,
     essayCount: essayQuestions.length,
     currentChoiceIndex: practiceChoiceIndex,
     onSelectChoiceIndex: setPracticeChoiceIndex,
-    currentTfIndex: practiceTfIndex,
-    onSelectTfIndex: setPracticeTfIndex,
+    currentCalcIndex: practiceCalcIndex,
+    onSelectCalcIndex: setPracticeCalcIndex,
     currentFillIndex: practiceFillIndex,
     onSelectFillIndex: setPracticeFillIndex,
     currentShortIndex: practiceShortIndex,
@@ -701,9 +701,9 @@ export function App() {
                 singleChoices={singleChoiceQuestions}
                 currentChoiceIndex={practiceChoiceIndex}
                 onJumpToChoiceIndex={setPracticeChoiceIndex}
-                trueFalse={trueFalseQuestions}
-                currentTfIndex={practiceTfIndex}
-                onJumpToTfIndex={setPracticeTfIndex}
+                calculations={calculationQuestions}
+                currentCalcIndex={practiceCalcIndex}
+                onJumpToCalcIndex={setPracticeCalcIndex}
                 fillIns={fillInQuestions}
                 currentFillIndex={practiceFillIndex}
                 onJumpToFillIndex={setPracticeFillIndex}
@@ -721,10 +721,10 @@ export function App() {
                 onToggleChoiceMemorized={toggleChoiceMemorized}
                 choiceStarred={state.choiceStarred || []}
                 onToggleChoiceStarred={toggleChoiceStarred}
-                tfMemorized={state.tfMemorized || []}
-                onToggleTfMemorized={toggleTfMemorized}
-                tfStarred={state.tfStarred || []}
-                onToggleTfStarred={toggleTfStarred}
+                calcMemorized={state.calcMemorized || []}
+                onToggleCalcMemorized={toggleCalcMemorized}
+                calcStarred={state.calcStarred || []}
+                onToggleCalcStarred={toggleCalcStarred}
                 fillMemorized={state.fillMemorized || []}
                 onToggleFillMemorized={toggleFillMemorized}
                 fillStarred={state.fillStarred || []}
@@ -756,7 +756,7 @@ export function App() {
                 termsBank={terminologyList}
                 fillInsBank={fillInQuestions}
                 singleChoicesBank={singleChoiceQuestions}
-                trueFalseBank={trueFalseQuestions}
+                calculationsBank={calculationQuestions}
                 shortAnswersBank={shortAnswerQuestions}
                 essaysBank={essayQuestions}
                 onFinishExam={addExamRecord}
