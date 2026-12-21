@@ -740,6 +740,8 @@ export function App() {
                 activePracticeTab={practiceTab}
                 onPracticeTabChange={setPracticeTab}
                 searchQuery={searchQuery}
+                selectedChapterId={selectedChapterId}
+                onSelectChapter={setSelectedChapterId}
               />
             </Suspense>
           )}

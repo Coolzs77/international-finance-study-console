@@ -37,7 +37,7 @@ function assert(condition: boolean, testName: string, details?: string) {
 }
 
 // -----------------------------------------------------------------
-// 1. Recitation Manual Assertions (38 Qs, 121 Pts across 8 Chapters)
+// 1. Recitation Manual Assertions (38 Qs, 123 Pts across 8 Chapters)
 // -----------------------------------------------------------------
 console.log('--- 1. Recitation Data Verification ---');
 
@@ -55,14 +55,14 @@ assert(
 
 const totalRecitationPoints = recitationQuestions.reduce((sum, q) => sum + q.points, 0);
 assert(
-  totalRecitationPoints === 121,
-  'Total recitation points sum strictly equals 121',
-  `Expected 121, got ${totalRecitationPoints}`
+  totalRecitationPoints === 123,
+  'Total recitation points sum strictly equals 123',
+  `Expected 123, got ${totalRecitationPoints}`
 );
 
 assert(
-  TOTAL_RECITATION_POINTS === 121,
-  'TOTAL_RECITATION_POINTS constant is 121',
+  TOTAL_RECITATION_POINTS === 123,
+  'TOTAL_RECITATION_POINTS constant is 123',
   `Got ${TOTAL_RECITATION_POINTS}`
 );
 
@@ -88,9 +88,9 @@ assert(
 
 const sumChapterPoints = chaptersMeta.reduce((sum, c) => sum + c.totalPoints, 0);
 assert(
-  sumChapterPoints === 121,
-  'Sum of chapter totalPoints equals 121',
-  `Expected 121, got ${sumChapterPoints}`
+  sumChapterPoints === 123,
+  'Sum of chapter totalPoints equals 123',
+  `Expected 123, got ${sumChapterPoints}`
 );
 
 const allRecitationFieldsValid = recitationQuestions.every(q =>

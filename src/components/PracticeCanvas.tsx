@@ -140,6 +140,8 @@ interface PracticeCanvasProps {
   onJumpToEssayIndex?: (idx: number) => void;
   activePracticeTab?: PracticeTab;
   onPracticeTabChange?: (tab: PracticeTab) => void;
+  selectedChapterId?: number | null;
+  onSelectChapter?: (chapterId: number | null) => void;
 }
 
 export const PracticeCanvas: React.FC<PracticeCanvasProps> = ({
@@ -188,9 +190,20 @@ export const PracticeCanvas: React.FC<PracticeCanvasProps> = ({
   onJumpToEssayIndex,
   activePracticeTab,
   onPracticeTabChange,
+  selectedChapterId: propSelectedChapterId,
+  onSelectChapter,
 }) => {
   const [internalTab, setInternalTab] = useState<PracticeTab>('terms');
   const activeTab = activePracticeTab || internalTab;
+  const [internalChapterId, setInternalChapterId] = useState<number | null>(null);
+  const selectedChapterId = propSelectedChapterId !== undefined ? propSelectedChapterId : internalChapterId;
+  const handleSelectChapter = useCallback(
+    (chId: number | null) => {
+      if (onSelectChapter) onSelectChapter(chId);
+      else setInternalChapterId(chId);
+    },
+    [onSelectChapter]
+  );
 
   const setActiveTab = (tab: PracticeTab) => {
     if (onPracticeTabChange) onPracticeTabChange(tab);
@@ -210,7 +223,24 @@ export const PracticeCanvas: React.FC<PracticeCanvasProps> = ({
 
   const [statusFilter, setStatusFilter] = useState<StatusFilter>('all');
   const resetStatusFilter = useCallback(() => setStatusFilter('all'), []);
+  const resetAllFilters = useCallback(() => {
+    setStatusFilter('all');
+    handleSelectChapter(null);
+  }, [handleSelectChapter]);
   const normalizedQuery = searchQuery.trim().toLowerCase();
+
+  const matchesChapter = useCallback(
+    (item: { chapterId?: number; chapterRange?: string }) => {
+      if (!selectedChapterId) return true;
+      if (item.chapterId !== undefined) return item.chapterId === selectedChapterId;
+      if (item.chapterRange) {
+        const numMatch = new RegExp(`第\\s*0?${selectedChapterId}\\s*章|[^\\d]${selectedChapterId}[^\\d]`).test(item.chapterRange);
+        return numMatch || item.chapterRange.includes(`第${selectedChapterId}章`);
+      }
+      return false;
+    },
+    [selectedChapterId]
+  );
 
   const matchesStatus = useCallback(
     (id: number, memorized: number[], starred: number[]) => {
@@ -222,60 +252,66 @@ export const PracticeCanvas: React.FC<PracticeCanvasProps> = ({
     [statusFilter]
   );
 
-  // Search-matched lists (before statusFilter, used for accurate pill counts)
+  // Chapter + search matched lists (before statusFilter, used for accurate pill counts)
   const searchTerms = useMemo(() => {
-    if (!normalizedQuery) return terms;
-    return terms.filter((t) =>
+    const base = terms.filter(matchesChapter);
+    if (!normalizedQuery) return base;
+    return base.filter((t) =>
       [t.term, t.definition, t.chapterTitle, t.source]
         .filter(Boolean)
         .some((v) => v!.toLowerCase().includes(normalizedQuery))
     );
-  }, [terms, normalizedQuery]);
+  }, [terms, normalizedQuery, matchesChapter]);
 
   const searchFillIns = useMemo(() => {
-    if (!normalizedQuery) return fillIns;
-    return fillIns.filter((q) =>
+    const base = fillIns.filter(matchesChapter);
+    if (!normalizedQuery) return base;
+    return base.filter((q) =>
       [q.stem, q.answers.join(' '), q.explanation]
         .filter(Boolean)
         .some((v) => v!.toLowerCase().includes(normalizedQuery))
     );
-  }, [fillIns, normalizedQuery]);
+  }, [fillIns, normalizedQuery, matchesChapter]);
 
   const searchChoices = useMemo(() => {
-    if (!normalizedQuery) return singleChoices;
-    return singleChoices.filter((q) =>
+    const base = singleChoices.filter(matchesChapter);
+    if (!normalizedQuery) return base;
+    return base.filter((q) =>
       [q.stem, q.options.A, q.options.B, q.options.C, q.options.D, q.rationale]
         .filter(Boolean)
         .some((v) => v!.toLowerCase().includes(normalizedQuery))
     );
-  }, [singleChoices, normalizedQuery]);
+  }, [singleChoices, normalizedQuery, matchesChapter]);
 
   const searchCalculations = useMemo(() => {
-    if (!normalizedQuery) return calculations;
-    return calculations.filter((q) =>
+    const base = calculations.filter(matchesChapter);
+    if (!normalizedQuery) return base;
+    return base.filter((q) =>
       [q.title, q.question, q.sampleAnswer]
         .filter(Boolean)
         .some((v) => v!.toLowerCase().includes(normalizedQuery))
     );
-  }, [calculations, normalizedQuery]);
+  }, [calculations, normalizedQuery, matchesChapter]);
 
   const searchShortAnswers = useMemo(() => {
-    if (!normalizedQuery) return shortAnswers;
-    return shortAnswers.filter((q) =>
+    const base = shortAnswers.filter(matchesChapter);
+    if (!normalizedQuery) return base;
+    return base.filter((q) =>
       [q.title, q.question, q.sampleAnswer, q.standardAnswer]
         .filter(Boolean)
         .some((v) => v!.toLowerCase().includes(normalizedQuery))
     );
-  }, [shortAnswers, normalizedQuery]);
+  }, [shortAnswers, normalizedQuery, matchesChapter]);
 
   const searchEssays = useMemo(() => {
-    if (!normalizedQuery) return essays;
-    return essays.filter((q) =>
+    const base = essays.filter(matchesChapter);
+    if (!normalizedQuery) return base;
+    return base.filter((q) =>
       [q.title, q.question, q.sampleAnswer, q.standardOutline]
         .filter(Boolean)
         .some((v) => v!.toLowerCase().includes(normalizedQuery))
     );
-  }, [essays, normalizedQuery]);
+  }, [essays, normalizedQuery, matchesChapter]);
 
   // Filtered lists (searchQuery + statusFilter)
   const filteredTerms = useMemo(
@@ -826,11 +862,32 @@ export const PracticeCanvas: React.FC<PracticeCanvasProps> = ({
               );
             })}
           </div>
-          {normalizedQuery && (
-            <span className="text-xs text-stone-500 dark:text-stone-400">
-              搜索: “{searchQuery.trim()}”
-            </span>
-          )}
+          <div className="flex items-center gap-2 ml-auto">
+            {normalizedQuery && (
+              <span className="text-xs text-stone-500 dark:text-stone-400">
+                搜索: “{searchQuery.trim()}”
+              </span>
+            )}
+            <select
+              aria-label="选择章节"
+              value={selectedChapterId ?? ''}
+              onChange={(e) => {
+                const val = e.target.value;
+                handleSelectChapter(val ? Number(val) : null);
+              }}
+              className="px-3 py-1 rounded-full text-xs font-semibold bg-white/80 dark:bg-[#1c1917] text-stone-700 dark:text-stone-200 border border-stone-300/80 dark:border-stone-700/80 hover:border-sky-400 dark:hover:border-sky-600 focus:outline-none focus-visible:ring-2 focus-visible:ring-sky-500/60 cursor-pointer max-w-[210px] truncate"
+            >
+              <option value="">全部章节</option>
+              {chaptersMeta.map((ch) => {
+                const cleanTitle = ch.title.replace(/^第[一二三四五六七八九十0-9]+章\s*/, '');
+                return (
+                  <option key={ch.id} value={ch.id}>
+                    第{ch.id}章 {cleanTitle}
+                  </option>
+                );
+              })}
+            </select>
+          </div>
         </div>
       </div>
 
@@ -849,7 +906,7 @@ export const PracticeCanvas: React.FC<PracticeCanvasProps> = ({
               </p>
               <button
                 type="button"
-                onClick={resetStatusFilter}
+                onClick={resetAllFilters}
                 className="inline-flex items-center gap-1.5 px-4 py-2 rounded-md bg-sky-600 hover:bg-sky-700 text-white text-xs font-bold transition cursor-pointer"
               >
                 <RotateCcw className="w-3.5 h-3.5" />
