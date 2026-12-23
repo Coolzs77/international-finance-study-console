@@ -348,22 +348,15 @@ export const LeftSidebar: React.FC<LeftSidebarProps> = ({
                       第{ch.id}章 {cleanTitle}
                     </span>
                   </div>
-                  <div className="flex items-center gap-1.5 flex-shrink-0">
-                    {stats.wrong > 0 && (
-                      <span className="text-[10px] font-mono font-bold text-rose-600 dark:text-rose-400 tabular-nums">
-                        {stats.wrong}错
-                      </span>
-                    )}
-                    <span
-                      className={`text-[11px] font-mono font-bold tabular-nums ${
-                        stats.pct === 100 && stats.wrong === 0
-                          ? 'text-emerald-700 dark:text-emerald-400'
-                          : 'text-stone-600 dark:text-stone-400'
-                      }`}
-                    >
-                      {stats.completed}/{stats.total}
-                    </span>
-                  </div>
+                  <span
+                    className={`text-[11px] font-mono font-bold flex-shrink-0 tabular-nums ${
+                      stats.pct === 100 && stats.wrong === 0
+                        ? 'text-emerald-700 dark:text-emerald-400'
+                        : 'text-stone-600 dark:text-stone-400'
+                    }`}
+                  >
+                    {stats.completed}/{stats.total}
+                  </span>
                 </div>
 
                 {/* 章节完成进度条（绿=掌握/答对，红=错题） */}

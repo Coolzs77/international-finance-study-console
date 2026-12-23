@@ -363,9 +363,32 @@ const sidebarWrongHtml = renderToStaticMarkup(
 assert(
   sidebarWrongHtml.includes('bg-rose-500') &&
     sidebarWrongHtml.includes('bg-emerald-500') &&
-    sidebarWrongHtml.includes('1错') &&
+    !sidebarWrongHtml.includes('1错') &&
     !sidebarWrongHtml.includes(`text-emerald-700 dark:text-emerald-400 tabular-nums">${ch1Choices.length}/${ch1Choices.length}`),
-  'LeftSidebar splits progress bar into green/rose and shows 1错 when chapter has wrong answers'
+  'LeftSidebar splits progress bar into green/rose without rendering 1错 label'
+);
+
+// 12. Historical wrong count persists even after answering correctly on redo
+const redoCorrectHtml = renderToStaticMarkup(
+  <PracticeCanvas
+    terms={terminologyList}
+    singleChoices={singleChoiceQuestions}
+    calculations={calculationQuestions}
+    fillIns={fillInQuestions}
+    shortAnswers={shortAnswerQuestions}
+    essays={essayQuestions}
+    termMemorized={[]}
+    onToggleTermMemorized={() => {}}
+    choiceAnswers={{ [firstChoice.id]: firstChoice.correctKey }}
+    choiceWrongCounts={{ [firstChoice.id]: 2 }}
+    activePracticeTab="choice"
+    currentChoiceIndex={0}
+  />
+);
+assert(
+  redoCorrectHtml.includes('错 2 次') &&
+    /<span>错题<\/span><span[^>]*>1<\/span>/.test(redoCorrectHtml),
+  'PracticeCanvas displays persistent 错 2 次 badge and counts historically wrong question as 1 in 错题'
 );
 
 console.log('\n====================================================');

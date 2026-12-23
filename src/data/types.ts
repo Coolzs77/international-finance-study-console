@@ -43,6 +43,8 @@ export interface UserMasteryState {
   essayStarred?: number[];
   // Persisted single-choice answers: question id -> selected option
   practiceChoiceAnswers?: Record<number, 'A' | 'B' | 'C' | 'D'>;
+  // Persisted historical wrong-attempt counts: question id -> number of times answered wrong
+  practiceChoiceWrongCounts?: Record<number, number>;
   // Persisted attempted (answer-revealed) question IDs per practice tab
   practiceAttempted?: {
     terms?: number[];

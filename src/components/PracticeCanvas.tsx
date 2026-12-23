@@ -139,6 +139,7 @@ interface PracticeCanvasProps {
   selectedChapterId?: number | null;
   onSelectChapter?: (chapterId: number | null) => void;
   choiceAnswers?: Record<number, 'A' | 'B' | 'C' | 'D'>;
+  choiceWrongCounts?: Record<number, number>;
   onSetChoiceAnswer?: (id: number, option: 'A' | 'B' | 'C' | 'D', isCorrect: boolean) => void;
   onClearChoiceAnswer?: (id: number) => void;
   onClearAllChoiceAnswers?: () => void;
@@ -204,6 +205,7 @@ export const PracticeCanvas: React.FC<PracticeCanvasProps> = ({
   selectedChapterId: propSelectedChapterId,
   onSelectChapter,
   choiceAnswers,
+  choiceWrongCounts,
   onSetChoiceAnswer,
   onClearChoiceAnswer,
   onClearAllChoiceAnswers,
@@ -227,6 +229,8 @@ export const PracticeCanvas: React.FC<PracticeCanvasProps> = ({
   // Fallback local answer/attempted state when rendered without external persistence handlers
   const [internalChoiceAnswers, setInternalChoiceAnswers] = useState<Record<number, 'A' | 'B' | 'C' | 'D'>>({});
   const effectiveChoiceAnswers = choiceAnswers ?? internalChoiceAnswers;
+  const [internalChoiceWrongCounts, setInternalChoiceWrongCounts] = useState<Record<number, number>>({});
+  const effectiveChoiceWrongCounts = choiceWrongCounts ?? internalChoiceWrongCounts;
   const [internalAttempted, setInternalAttempted] = useState<Record<PracticeTab, number[]>>({
     terms: [],
     fill: [],
@@ -252,7 +256,16 @@ export const PracticeCanvas: React.FC<PracticeCanvasProps> = ({
       if (onSetChoiceAnswer) {
         onSetChoiceAnswer(id, option, isCorrect);
       } else {
-        setInternalChoiceAnswers((prev) => ({ ...prev, [id]: option }));
+        setInternalChoiceAnswers((prev) => {
+          const prevOpt = prev[id];
+          if (!isCorrect && prevOpt !== option) {
+            setInternalChoiceWrongCounts((prevCounts) => ({
+              ...prevCounts,
+              [id]: (prevCounts[id] || 0) + 1,
+            }));
+          }
+          return { ...prev, [id]: option };
+        });
         setInternalAttempted((prev) => ({
           ...prev,
           choice: prev.choice.includes(id) ? prev.choice : [...prev.choice, id],
@@ -344,14 +357,24 @@ export const PracticeCanvas: React.FC<PracticeCanvasProps> = ({
     [selectedChapterId]
   );
 
+  const getEffectiveWrongCount = useCallback(
+    (q: SingleChoiceQuestion) => {
+      const stored = effectiveChoiceWrongCounts[q.id] || 0;
+      const currentlyWrong = Boolean(
+        effectiveChoiceAnswers[q.id] && effectiveChoiceAnswers[q.id] !== q.correctKey
+      );
+      return Math.max(stored, currentlyWrong ? 1 : 0);
+    },
+    [effectiveChoiceWrongCounts, effectiveChoiceAnswers]
+  );
+
   const wrongChoiceIds = useMemo(() => {
     const ids: number[] = [];
     for (const q of singleChoices) {
-      const ans = effectiveChoiceAnswers[q.id];
-      if (ans && ans !== q.correctKey) ids.push(q.id);
+      if (getEffectiveWrongCount(q) > 0) ids.push(q.id);
     }
     return ids;
-  }, [singleChoices, effectiveChoiceAnswers]);
+  }, [singleChoices, getEffectiveWrongCount]);
 
   const answeredChoiceCount = Object.keys(effectiveChoiceAnswers).length;
 
@@ -1234,6 +1257,11 @@ export const PracticeCanvas: React.FC<PracticeCanvasProps> = ({
                     {currentChoice.recitationQuestionId && (
                       <span className="font-medium">
                         源自全书速记 #{currentChoice.recitationQuestionId}
+                      </span>
+                    )}
+                    {getEffectiveWrongCount(currentChoice) > 0 && (
+                      <span className="inline-flex items-center px-1.5 py-0.5 rounded-md text-[10px] font-bold bg-rose-500/12 text-rose-600 dark:text-rose-400 border border-rose-500/25 tabular-nums">
+                        错 {getEffectiveWrongCount(currentChoice)} 次
                       </span>
                     )}
                   </div>

@@ -21,6 +21,7 @@ const defaultState: UserMasteryState = {
   essayMemorized: [],
   essayStarred: [],
   practiceChoiceAnswers: {},
+  practiceChoiceWrongCounts: {},
   practiceAttempted: {
     terms: [],
     fill: [],
@@ -59,6 +60,21 @@ function normalizeChoiceAnswers(
   return result;
 }
 
+function normalizeWrongCounts(
+  raw: UserMasteryState['practiceChoiceWrongCounts'] | undefined
+): Record<number, number> {
+  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return {};
+  const result: Record<number, number> = {};
+  for (const [k, v] of Object.entries(raw)) {
+    const id = Number(k);
+    const count = Number(v);
+    if (Number.isFinite(id) && Number.isFinite(count) && count > 0) {
+      result[id] = Math.floor(count);
+    }
+  }
+  return result;
+}
+
 function normalizeState(parsed: Partial<UserMasteryState> | null | undefined): UserMasteryState {
   if (!parsed) return defaultState;
   return {
@@ -78,6 +94,7 @@ function normalizeState(parsed: Partial<UserMasteryState> | null | undefined): U
     essayMemorized: Array.isArray(parsed.essayMemorized) ? parsed.essayMemorized : [],
     essayStarred: Array.isArray(parsed.essayStarred) ? parsed.essayStarred : [],
     practiceChoiceAnswers: normalizeChoiceAnswers(parsed.practiceChoiceAnswers),
+    practiceChoiceWrongCounts: normalizeWrongCounts(parsed.practiceChoiceWrongCounts),
     practiceAttempted: normalizeAttempted(parsed.practiceAttempted),
     examHistory: Array.isArray(parsed.examHistory) ? parsed.examHistory : [],
   };
@@ -208,9 +225,11 @@ export function useStudyState() {
   const setChoiceAnswer = useCallback((id: number, option: 'A' | 'B' | 'C' | 'D', isCorrect: boolean) => {
     setState((prev) => {
       const prevAnswers = prev.practiceChoiceAnswers || {};
+      const prevCounts = prev.practiceChoiceWrongCounts || {};
       const prevAttempted = normalizeAttempted(prev.practiceAttempted);
       const prevChoiceAttempted = prevAttempted.choice || [];
       const prevChoiceMem = Array.isArray(prev.choiceMemorized) ? prev.choiceMemorized : [];
+      const shouldIncrementWrong = !isCorrect && prevAnswers[id] !== option;
 
       return {
         ...prev,
@@ -218,6 +237,12 @@ export function useStudyState() {
           ...prevAnswers,
           [id]: option,
         },
+        practiceChoiceWrongCounts: shouldIncrementWrong
+          ? {
+              ...prevCounts,
+              [id]: (prevCounts[id] || 0) + 1,
+            }
+          : prevCounts,
         practiceAttempted: {
           ...prevAttempted,
           choice: prevChoiceAttempted.includes(id) ? prevChoiceAttempted : [...prevChoiceAttempted, id],

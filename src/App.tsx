@@ -831,6 +831,7 @@ export function App() {
                 essayStarred={state.essayStarred || []}
                 onToggleEssayStarred={toggleEssayStarred}
                 choiceAnswers={state.practiceChoiceAnswers || {}}
+                choiceWrongCounts={state.practiceChoiceWrongCounts || {}}
                 onSetChoiceAnswer={setChoiceAnswer}
                 onClearChoiceAnswer={clearChoiceAnswer}
                 onClearAllChoiceAnswers={clearAllChoiceAnswers}

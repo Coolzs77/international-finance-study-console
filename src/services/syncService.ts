@@ -158,6 +158,7 @@ class CloudSyncManager {
       em: state.essayMemorized || [],
       es: state.essayStarred || [],
       pca: state.practiceChoiceAnswers || {},
+      pcw: state.practiceChoiceWrongCounts || {},
       pa: state.practiceAttempted || {},
       e: state.examHistory.length
     });
