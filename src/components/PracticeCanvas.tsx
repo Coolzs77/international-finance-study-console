@@ -136,6 +136,8 @@ interface PracticeCanvasProps {
   onJumpToEssayIndex?: (idx: number) => void;
   activePracticeTab?: PracticeTab;
   onPracticeTabChange?: (tab: PracticeTab) => void;
+  statusFilter?: StatusFilter;
+  onStatusFilterChange?: (filter: StatusFilter) => void;
   selectedChapterId?: number | null;
   onSelectChapter?: (chapterId: number | null) => void;
   choiceAnswers?: Record<number, 'A' | 'B' | 'C' | 'D'>;
@@ -202,6 +204,8 @@ export const PracticeCanvas: React.FC<PracticeCanvasProps> = ({
   onJumpToEssayIndex,
   activePracticeTab,
   onPracticeTabChange,
+  statusFilter: propStatusFilter,
+  onStatusFilterChange,
   selectedChapterId: propSelectedChapterId,
   onSelectChapter,
   choiceAnswers,
@@ -316,7 +320,16 @@ export const PracticeCanvas: React.FC<PracticeCanvasProps> = ({
     [onMarkAttempted]
   );
 
-  const [statusFilter, setStatusFilter] = useState<StatusFilter>('all');
+  const [internalStatusFilter, setInternalStatusFilter] = useState<StatusFilter>('all');
+  const statusFilter = propStatusFilter ?? internalStatusFilter;
+  const setStatusFilter = useCallback(
+    (next: StatusFilter | ((prev: StatusFilter) => StatusFilter)) => {
+      const resolved = typeof next === 'function' ? next(statusFilter) : next;
+      if (onStatusFilterChange) onStatusFilterChange(resolved);
+      else setInternalStatusFilter(resolved);
+    },
+    [statusFilter, onStatusFilterChange]
+  );
 
   const setActiveTab = (tab: PracticeTab) => {
     if (tab !== 'choice' && statusFilter === 'wrong') {

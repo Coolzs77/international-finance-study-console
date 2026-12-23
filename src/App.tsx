@@ -82,6 +82,7 @@ export function App() {
   const [searchQuery, setSearchQuery] = useState<string>('');
   const [activeFilter, setActiveFilter] = useState<'all' | 'memorized' | 'unmemorized' | 'starred'>('all');
   const [homeworkFilter, setHomeworkFilter] = useState<'all' | 'completed' | 'uncompleted' | 'starred'>('all');
+  const [practiceFilter, setPracticeFilter] = useState<'all' | 'unmemorized' | 'memorized' | 'wrong' | 'starred'>('all');
   const [practiceTab, setPracticeTab] = useState<'terms' | 'fill' | 'choice' | 'calc' | 'short' | 'essay'>(
     initialNavState.practiceTab === 'truefalse' ? 'calc' : initialNavState.practiceTab || 'terms'
   );
@@ -683,6 +684,12 @@ export function App() {
                 : homeworkFilter === 'completed'
                 ? 'done'
                 : null
+              : currentMode === 'practice'
+              ? practiceFilter === 'unmemorized'
+                ? 'pending'
+                : practiceFilter === 'memorized'
+                ? 'done'
+                : null
               : currentMode === 'recitation'
               ? activeFilter === 'unmemorized'
                 ? 'pending'
@@ -696,6 +703,9 @@ export function App() {
               const next = target === 'pending' ? 'uncompleted' : 'completed';
               setHomeworkFilter((prev) => (prev === next ? 'all' : next));
               setHomeworkIndex(0);
+            } else if (currentMode === 'practice') {
+              const next = target === 'pending' ? 'unmemorized' : 'memorized';
+              setPracticeFilter((prev) => (prev === next ? 'all' : next));
             } else {
               setCurrentMode('recitation');
               const next = target === 'pending' ? 'unmemorized' : 'memorized';
@@ -841,6 +851,8 @@ export function App() {
                 onToggleImmersive={toggleImmersivePractice}
                 activePracticeTab={practiceTab}
                 onPracticeTabChange={setPracticeTab}
+                statusFilter={practiceFilter}
+                onStatusFilterChange={setPracticeFilter}
                 searchQuery={searchQuery}
                 selectedChapterId={selectedChapterId}
                 onSelectChapter={setSelectedChapterId}

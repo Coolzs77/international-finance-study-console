@@ -206,46 +206,57 @@ export const LeftSidebar: React.FC<LeftSidebarProps> = ({
           })}
         </div>
 
-        <div className="w-6 h-px bg-[var(--paper-border)] my-0.5" />
+        {/* Interactive Progress Filter Pills (hidden in mock-exam mode) */}
+        {currentMode !== 'mock-exam' && (
+          <>
+            <div className="w-6 h-px bg-[var(--paper-border)] my-0.5" />
+            <div className="flex flex-col items-center gap-2">
+              <button
+                type="button"
+                onClick={() => onQuickFilter?.('pending')}
+                aria-label={`筛选${pendingLabel}`}
+                aria-pressed={activeQuickFilter === 'pending'}
+                title={pendingLabel}
+                className={`w-9 py-1.5 rounded-xl border flex flex-col items-center justify-center gap-0.5 transition-colors cursor-pointer focus:outline-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-stone-400/70 ${
+                  activeQuickFilter === 'pending'
+                    ? 'bg-rose-500/12 border-rose-400/60 text-rose-600 dark:text-rose-400'
+                    : 'border-transparent text-stone-500 dark:text-stone-400 hover:bg-stone-200/60 dark:hover:bg-stone-800/70'
+                }`}
+              >
+                <Clock className="w-3.5 h-3.5" />
+                <span
+                  className={`text-[10px] font-mono font-bold leading-none tabular-nums ${
+                    activeQuickFilter === 'pending' ? '' : 'text-rose-600 dark:text-rose-400'
+                  }`}
+                >
+                  {pendingCount}
+                </span>
+              </button>
 
-        {/* Interactive Progress Filter Icon Badges */}
-        <div className="flex flex-col items-center gap-3">
-          <button
-            type="button"
-            onClick={() => onQuickFilter?.('pending')}
-            aria-label={`筛选${pendingLabel}`}
-            aria-pressed={activeQuickFilter === 'pending'}
-            title={pendingLabel}
-            className={`relative w-8 h-8 sm:w-9 sm:h-9 rounded-xl flex items-center justify-center transition-colors cursor-pointer ${
-              activeQuickFilter === 'pending'
-                ? 'bg-rose-500/15 text-rose-600 dark:text-rose-400 ring-1 ring-rose-400/60'
-                : 'text-stone-500 dark:text-stone-400 hover:bg-stone-200/60 dark:hover:bg-stone-800/70'
-            }`}
-          >
-            <Clock className="w-4 h-4" />
-            <span className="absolute -top-1 -right-1 min-w-[16px] h-[16px] px-1 rounded-full bg-rose-500 text-white text-[9px] font-bold flex items-center justify-center tabular-nums">
-              {pendingCount}
-            </span>
-          </button>
-
-          <button
-            type="button"
-            onClick={() => onQuickFilter?.('done')}
-            aria-label={`筛选${doneLabel}`}
-            aria-pressed={activeQuickFilter === 'done'}
-            title={doneLabel}
-            className={`relative w-8 h-8 sm:w-9 sm:h-9 rounded-xl flex items-center justify-center transition-colors cursor-pointer ${
-              activeQuickFilter === 'done'
-                ? 'bg-emerald-500/15 text-emerald-700 dark:text-emerald-400 ring-1 ring-emerald-500/60'
-                : 'text-stone-500 dark:text-stone-400 hover:bg-stone-200/60 dark:hover:bg-stone-800/70'
-            }`}
-          >
-            <CheckCircle2 className="w-4 h-4" />
-            <span className="absolute -top-1 -right-1 min-w-[16px] h-[16px] px-1 rounded-full bg-emerald-600 text-white text-[9px] font-bold flex items-center justify-center tabular-nums">
-              {doneCount}
-            </span>
-          </button>
-        </div>
+              <button
+                type="button"
+                onClick={() => onQuickFilter?.('done')}
+                aria-label={`筛选${doneLabel}`}
+                aria-pressed={activeQuickFilter === 'done'}
+                title={doneLabel}
+                className={`w-9 py-1.5 rounded-xl border flex flex-col items-center justify-center gap-0.5 transition-colors cursor-pointer focus:outline-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-stone-400/70 ${
+                  activeQuickFilter === 'done'
+                    ? 'bg-emerald-500/12 border-emerald-500/60 text-emerald-700 dark:text-emerald-400'
+                    : 'border-transparent text-stone-500 dark:text-stone-400 hover:bg-stone-200/60 dark:hover:bg-stone-800/70'
+                }`}
+              >
+                <CheckCircle2 className="w-3.5 h-3.5" />
+                <span
+                  className={`text-[10px] font-mono font-bold leading-none tabular-nums ${
+                    activeQuickFilter === 'done' ? '' : 'text-emerald-700 dark:text-emerald-400'
+                  }`}
+                >
+                  {doneCount}
+                </span>
+              </button>
+            </div>
+          </>
+        )}
       </aside>
     );
   }

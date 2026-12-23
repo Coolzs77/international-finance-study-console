@@ -333,8 +333,28 @@ const sidebarCollapsedChoiceHtml = renderToStaticMarkup(
 );
 assert(
   sidebarCollapsedChoiceHtml.includes(`单选题未做 ${singleChoiceQuestions.length - 2} 题`) &&
-    sidebarCollapsedChoiceHtml.includes('单选题已做 2 题'),
-  'LeftSidebar collapsed rail shows active choice tab pending/done counts'
+    sidebarCollapsedChoiceHtml.includes('单选题已做 2 题') &&
+    !sidebarCollapsedChoiceHtml.includes('-top-1 -right-1'),
+  'LeftSidebar collapsed rail renders clean stacked stat pills without floating corner bubbles'
+);
+
+const sidebarCollapsedExamHtml = renderToStaticMarkup(
+  <LeftSidebar
+    currentMode="mock-exam"
+    onSelectMode={() => {}}
+    chapters={chaptersMeta}
+    selectedChapterId={null}
+    onSelectChapter={() => {}}
+    memorizedList={[]}
+    recitationQuestions={recitationQuestions}
+    homeworkCompleted={[]}
+    homeworkQuestions={homeworkQuestions}
+    isCollapsed={true}
+  />
+);
+assert(
+  !sidebarCollapsedExamHtml.includes('aria-pressed='),
+  'LeftSidebar collapsed rail hides quick-filter pills in mock-exam mode'
 );
 
 // 11. LeftSidebar splits bar into green (correct) and rose (wrong) when wrongIds exist
