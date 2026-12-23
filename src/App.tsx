@@ -55,6 +55,10 @@ export function App() {
     toggleShortStarred,
     toggleEssayMemorized,
     toggleEssayStarred,
+    setChoiceAnswer,
+    clearChoiceAnswer,
+    clearAllChoiceAnswers,
+    markPracticeAttempted,
     addExamRecord,
     importState,
   } = useStudyState();
@@ -154,6 +158,25 @@ export function App() {
       return false;
     }
   });
+  const [immersivePractice, setImmersivePractice] = useState<boolean>(() => {
+    try {
+      return localStorage.getItem('if_practice_immersive') === 'true';
+    } catch {
+      return false;
+    }
+  });
+  const toggleImmersivePractice = useCallback(() => {
+    setImmersivePractice((prev) => {
+      const next = !prev;
+      try {
+        localStorage.setItem('if_practice_immersive', String(next));
+      } catch {
+        // Ignore storage errors
+      }
+      return next;
+    });
+  }, []);
+  const isPracticeImmersiveActive = currentMode === 'practice' && immersivePractice;
   const [paperTheme, setPaperTheme] = useState<PaperThemeId>(() => {
     try {
       return (localStorage.getItem('if_paper_theme') as PaperThemeId) || 'ivory';
@@ -545,25 +568,27 @@ export function App() {
       >
         跳至主内容
       </a>
-      {/* 1. Header (Clean edge-to-edge, zero fluff) */}
-      <Header
-        searchQuery={searchQuery}
-        onSearchChange={setSearchQuery}
-        onOpenSync={() => setSyncModalOpen(true)}
-        onToggleMobileMenu={() => setMobileMenuOpen(!mobileMenuOpen)}
-        onToggleMobileRightDrawer={() => setMobileRightDrawerOpen((prev) => !prev)}
-        isLeftCollapsed={leftSidebarCollapsed}
-        onToggleLeftCollapsed={toggleLeftSidebarCollapsed}
-        isRightCollapsed={rightSidebarCollapsed}
-        onToggleRightCollapsed={toggleRightSidebarCollapsed}
-        paperTheme={paperTheme}
-        onChangePaperTheme={handleChangePaperTheme}
-        fontTheme={fontTheme}
-        onChangeFontTheme={handleChangeFontTheme}
-        fontSize={fontSize}
-        onChangeFontSize={handleChangeFontSize}
-        activeMode={currentMode}
-      />
+      {/* 1. Header (Clean edge-to-edge, hidden in immersive practice mode) */}
+      {!isPracticeImmersiveActive && (
+        <Header
+          searchQuery={searchQuery}
+          onSearchChange={setSearchQuery}
+          onOpenSync={() => setSyncModalOpen(true)}
+          onToggleMobileMenu={() => setMobileMenuOpen(!mobileMenuOpen)}
+          onToggleMobileRightDrawer={() => setMobileRightDrawerOpen((prev) => !prev)}
+          isLeftCollapsed={leftSidebarCollapsed}
+          onToggleLeftCollapsed={toggleLeftSidebarCollapsed}
+          isRightCollapsed={rightSidebarCollapsed}
+          onToggleRightCollapsed={toggleRightSidebarCollapsed}
+          paperTheme={paperTheme}
+          onChangePaperTheme={handleChangePaperTheme}
+          fontTheme={fontTheme}
+          onChangeFontTheme={handleChangeFontTheme}
+          fontSize={fontSize}
+          onChangeFontSize={handleChangeFontSize}
+          activeMode={currentMode}
+        />
+      )}
 
       {/* 2. Main Full-Width Tri-Column Layout */}
       <div className="flex-1 w-full flex items-start overflow-hidden">
@@ -636,7 +661,11 @@ export function App() {
               '--reader-font-scale': String(fontSize / 16),
             } as React.CSSProperties
           }
-          className="bg-transparent flex-1 w-full min-w-0 min-h-[calc(100dvh-3.5rem)] sm:h-[calc(100vh-4rem)] overflow-hidden flex flex-col"
+          className={`bg-transparent flex-1 w-full min-w-0 overflow-hidden flex flex-col ${
+            isPracticeImmersiveActive
+              ? 'h-screen'
+              : 'min-h-[calc(100dvh-3.5rem)] sm:h-[calc(100vh-4rem)]'
+          }`}
         >
           {currentMode === 'recitation' && (
             <RecitationCanvas
@@ -737,6 +766,14 @@ export function App() {
                 onToggleEssayMemorized={toggleEssayMemorized}
                 essayStarred={state.essayStarred || []}
                 onToggleEssayStarred={toggleEssayStarred}
+                choiceAnswers={state.practiceChoiceAnswers || {}}
+                onSetChoiceAnswer={setChoiceAnswer}
+                onClearChoiceAnswer={clearChoiceAnswer}
+                onClearAllChoiceAnswers={clearAllChoiceAnswers}
+                practiceAttempted={state.practiceAttempted}
+                onMarkAttempted={markPracticeAttempted}
+                isImmersive={immersivePractice}
+                onToggleImmersive={toggleImmersivePractice}
                 activePracticeTab={practiceTab}
                 onPracticeTabChange={setPracticeTab}
                 searchQuery={searchQuery}

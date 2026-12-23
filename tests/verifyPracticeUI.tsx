@@ -156,6 +156,96 @@ const mathHtml = renderToStaticMarkup(
 assert(mathHtml.includes('class="katex"') || mathHtml.includes('katex-mathml'), 'MarkdownViewer renders inline \\(...\\) formula with KaTeX (.katex)');
 assert(mathHtml.includes('$1.50/£') && mathHtml.includes('US$100万'), 'MarkdownViewer preserves currency $1.50/£ and US$100万 verbatim without KaTeX wrapping');
 
+// 5. Compact icon-only ClayQuestionNav + immersive toggle
+const compactNavHtml = renderToStaticMarkup(
+  <ClayQuestionNav
+    currentIndex={1}
+    totalFiltered={10}
+    onPrev={() => {}}
+    onNext={() => {}}
+    onJumpToIndex={() => {}}
+    allItemIds={[1, 2, 3]}
+    completedItemIds={[1]}
+    starredItemIds={[2]}
+    attemptedItemIds={[3]}
+    wrongItemIds={[2]}
+    isMemorized={false}
+    onToggleMemorized={() => {}}
+    actionLabel="掌握"
+    isStarred={true}
+    onToggleStar={() => {}}
+    revealed={true}
+    onToggleRevealed={() => {}}
+    toggleLabel="解析"
+    onCopy={() => {}}
+    isCopied={false}
+    modeBadge="单选题"
+    compactIcons={true}
+    isImmersive={false}
+    onToggleImmersive={() => {}}
+  />
+);
+assert(
+  compactNavHtml.includes('aria-label="上一题"') &&
+    compactNavHtml.includes('aria-label="下一题"') &&
+    compactNavHtml.includes('aria-label="掌握"') &&
+    compactNavHtml.includes('aria-label="收藏"') &&
+    compactNavHtml.includes('aria-label="复制"') &&
+    compactNavHtml.includes('aria-label="沉浸"'),
+  'ClayQuestionNav compactIcons renders accessible icon-only controls and immersive toggle'
+);
+assert(compactNavHtml.includes('sr-only'), 'ClayQuestionNav compactIcons hides button text visually via sr-only');
+
+// 6. Persisted single-choice answer restores highlight, explanation, redo button & wrong filter pill
+const firstChoice = singleChoiceQuestions[0];
+const wrongKey = (['A', 'B', 'C', 'D'] as const).find((k) => k !== firstChoice.correctKey)!;
+const restoredChoiceHtml = renderToStaticMarkup(
+  <PracticeCanvas
+    terms={terminologyList}
+    singleChoices={singleChoiceQuestions}
+    calculations={calculationQuestions}
+    fillIns={fillInQuestions}
+    shortAnswers={shortAnswerQuestions}
+    essays={essayQuestions}
+    termMemorized={[]}
+    onToggleTermMemorized={() => {}}
+    choiceMemorized={[]}
+    onToggleChoiceMemorized={() => {}}
+    choiceAnswers={{ [firstChoice.id]: wrongKey }}
+    activePracticeTab="choice"
+    currentChoiceIndex={0}
+    onToggleImmersive={() => {}}
+  />
+);
+assert(restoredChoiceHtml.includes('border-rose-500') && restoredChoiceHtml.includes('border-emerald-500'), 'PracticeCanvas restores wrong/correct option highlights from choiceAnswers');
+assert(restoredChoiceHtml.includes('正确答案：'), 'PracticeCanvas immediately expands explanation for answered choice question');
+assert(restoredChoiceHtml.includes('重做本题'), 'PracticeCanvas renders 重做本题 button for answered choice question');
+assert(restoredChoiceHtml.includes('错题'), 'PracticeCanvas renders 错题 filter pill on choice tab');
+assert(restoredChoiceHtml.includes('aria-label="清空单选题作答记录"'), 'PracticeCanvas renders clear-answers icon button when answers exist');
+assert(!restoredChoiceHtml.includes('book-stage w-full max-w-4xl my-auto'), 'PracticeCanvas avoids my-auto top-clipping on question card stage');
+
+// 7. Immersive mode hides tab/filter bar while preserving question nav & card
+const immersiveHtml = renderToStaticMarkup(
+  <PracticeCanvas
+    terms={terminologyList}
+    singleChoices={singleChoiceQuestions}
+    calculations={calculationQuestions}
+    fillIns={fillInQuestions}
+    shortAnswers={shortAnswerQuestions}
+    essays={essayQuestions}
+    termMemorized={[]}
+    onToggleTermMemorized={() => {}}
+    choiceAnswers={{ [firstChoice.id]: firstChoice.correctKey }}
+    activePracticeTab="choice"
+    currentChoiceIndex={0}
+    isImmersive={true}
+    onToggleImmersive={() => {}}
+  />
+);
+assert(!immersiveHtml.includes('role="tablist"'), 'PracticeCanvas immersive mode hides top tablist/filter chrome');
+assert(immersiveHtml.includes('aria-label="退出沉浸"'), 'PracticeCanvas immersive mode shows exit-immersive icon button');
+assert(immersiveHtml.includes('单选专项 #'), 'PracticeCanvas immersive mode keeps question card visible');
+
 console.log('\n====================================================');
 console.log(`   PRACTICE UI AUDIT: ${passCount} PASSED, ${failCount} FAILED`);
 console.log('====================================================\n');

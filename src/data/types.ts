@@ -41,6 +41,17 @@ export interface UserMasteryState {
   // Practice essay memorized & starred IDs (1..6)
   essayMemorized?: number[];
   essayStarred?: number[];
+  // Persisted single-choice answers: question id -> selected option
+  practiceChoiceAnswers?: Record<number, 'A' | 'B' | 'C' | 'D'>;
+  // Persisted attempted (answer-revealed) question IDs per practice tab
+  practiceAttempted?: {
+    terms?: number[];
+    fill?: number[];
+    choice?: number[];
+    calc?: number[];
+    short?: number[];
+    essay?: number[];
+  };
   // User exam records
   examHistory: ExamRecord[];
 }
