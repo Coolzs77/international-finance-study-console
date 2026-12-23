@@ -592,7 +592,8 @@ export function App() {
 
       {/* 2. Main Full-Width Tri-Column Layout */}
       <div className="flex-1 w-full flex items-start overflow-hidden">
-        {/* Left Sidebar: Icon rail always visible on mobile/tablet (< md); collapsible full sidebar on desktop */}
+        {/* Left Sidebar: hidden in immersive practice mode */}
+        {!isPracticeImmersiveActive && (
         <LeftSidebar
           currentMode={currentMode}
           onSelectMode={setCurrentMode}
@@ -641,6 +642,7 @@ export function App() {
             }
           }}
         />
+        )}
 
         {/* Backdrop for Mobile Sidebar */}
         {mobileMenuOpen && (
@@ -804,8 +806,10 @@ export function App() {
           )}
         </main>
 
-        {/* Right Sidebar (Desktop) */}
-        <RightSidebar {...rightSidebarProps} className="hidden lg:flex" />
+        {/* Right Sidebar (Desktop, hidden in immersive practice mode) */}
+        {!isPracticeImmersiveActive && (
+          <RightSidebar {...rightSidebarProps} className="hidden lg:flex" />
+        )}
 
         {/* Mobile Right Matrix & Outline Drawer (< lg) */}
         {mobileRightDrawerOpen && (

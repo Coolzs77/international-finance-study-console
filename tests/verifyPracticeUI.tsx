@@ -3,6 +3,7 @@ import { renderToStaticMarkup } from 'react-dom/server';
 import { ClayQuestionNav } from '../src/components/common/ClayQuestionNav';
 import { MarkdownViewer } from '../src/components/common/MarkdownViewer';
 import { PracticeCanvas, PracticeTab } from '../src/components/PracticeCanvas';
+import { SyncModal } from '../src/components/SyncModal';
 import { terminologyList } from '../src/data/terminology';
 import {
   singleChoiceQuestions,
@@ -245,6 +246,38 @@ const immersiveHtml = renderToStaticMarkup(
 assert(!immersiveHtml.includes('role="tablist"'), 'PracticeCanvas immersive mode hides top tablist/filter chrome');
 assert(immersiveHtml.includes('aria-label="退出沉浸"'), 'PracticeCanvas immersive mode shows exit-immersive icon button');
 assert(immersiveHtml.includes('单选专项 #'), 'PracticeCanvas immersive mode keeps question card visible');
+
+// 8. Custom ChapterSelect replaces native <select> in PracticeCanvas
+assert(
+  restoredChoiceHtml.includes('aria-haspopup="listbox"') &&
+    restoredChoiceHtml.includes('aria-label="选择章节"') &&
+    !restoredChoiceHtml.includes('<select'),
+  'PracticeCanvas renders custom ChapterSelect with zero native <select> elements'
+);
+
+// 9. SyncModal renders paper-themed portal dialog cleanly in SSR
+const syncModalHtml = renderToStaticMarkup(
+  <SyncModal
+    isOpen={true}
+    onClose={() => {}}
+    state={{
+      memorized: [],
+      starred: [],
+      homeworkCompleted: [],
+      termMemorized: [],
+      examHistory: [],
+    }}
+    onImportState={() => {}}
+  />
+);
+assert(
+  syncModalHtml.includes('data-portal-modal="true"') &&
+    syncModalHtml.includes('云端同步') &&
+    syncModalHtml.includes('上传备份') &&
+    syncModalHtml.includes('云端恢复') &&
+    syncModalHtml.includes('role="switch"'),
+  'SyncModal renders portal marker, action buttons, and custom auto-sync switch'
+);
 
 console.log('\n====================================================');
 console.log(`   PRACTICE UI AUDIT: ${passCount} PASSED, ${failCount} FAILED`);

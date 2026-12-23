@@ -83,31 +83,40 @@ class CloudSyncManager {
   }
 
   public getAccount(): string {
+    if (typeof localStorage === 'undefined' || typeof localStorage.getItem !== 'function') return '';
     return (localStorage.getItem(this.accountKey) || '').trim();
   }
 
   public setAccount(account: string) {
-    localStorage.setItem(this.accountKey, account.trim());
+    if (typeof localStorage !== 'undefined' && typeof localStorage.setItem === 'function') {
+      localStorage.setItem(this.accountKey, account.trim());
+    }
     this.emitStatus(account ? `已绑定账号: ${account.trim()}` : '已解绑账号');
   }
 
   public isAutoSyncEnabled(): boolean {
+    if (typeof localStorage === 'undefined' || typeof localStorage.getItem !== 'function') return true;
     const val = localStorage.getItem(this.autoSyncKey);
     return val !== 'false';
   }
 
   public setAutoSyncEnabled(enabled: boolean) {
-    localStorage.setItem(this.autoSyncKey, enabled ? 'true' : 'false');
+    if (typeof localStorage !== 'undefined' && typeof localStorage.setItem === 'function') {
+      localStorage.setItem(this.autoSyncKey, enabled ? 'true' : 'false');
+    }
     this.emitStatus(enabled ? '自动同步已开启' : '自动同步已暂停');
   }
 
   public getLastSyncedAt(): number | null {
+    if (typeof localStorage === 'undefined' || typeof localStorage.getItem !== 'function') return null;
     const val = localStorage.getItem(this.lastSyncedKey);
     return val ? parseInt(val, 10) : null;
   }
 
   private setLastSyncedAt(ts: number) {
-    localStorage.setItem(this.lastSyncedKey, ts.toString());
+    if (typeof localStorage !== 'undefined' && typeof localStorage.setItem === 'function') {
+      localStorage.setItem(this.lastSyncedKey, ts.toString());
+    }
   }
 
   public triggerAutoSync(state: UserMasteryState) {
@@ -138,6 +147,8 @@ class CloudSyncManager {
       ts: state.termStarred || [],
       cm: state.choiceMemorized || [],
       cs: state.choiceStarred || [],
+      calcm: state.calcMemorized || [],
+      calcs: state.calcStarred || [],
       tm: state.tfMemorized || [],
       tfs: state.tfStarred || [],
       fm: state.fillMemorized || [],
@@ -146,6 +157,8 @@ class CloudSyncManager {
       ss: state.shortStarred || [],
       em: state.essayMemorized || [],
       es: state.essayStarred || [],
+      pca: state.practiceChoiceAnswers || {},
+      pa: state.practiceAttempted || {},
       e: state.examHistory.length
     });
 

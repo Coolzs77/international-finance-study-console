@@ -14,6 +14,7 @@ import {
 import { chaptersMeta } from '../data/chapters';
 import { MarkdownViewer, MathText } from './common/MarkdownViewer';
 import { ClayQuestionNav } from './common/ClayQuestionNav';
+import { ChapterSelect } from './common/ChapterSelect';
 import { useBookPageTurn } from '../hooks/useBookPageTurn';
 import {
   TERM_PPT_REFS,
@@ -1030,25 +1031,12 @@ export const PracticeCanvas: React.FC<PracticeCanvasProps> = ({
                   <Trash2 className="w-3 h-3" />
                 </button>
               )}
-              <select
-                aria-label="选择章节"
-                value={selectedChapterId ?? ''}
-                onChange={(e) => {
-                  const val = e.target.value;
-                  handleSelectChapter(val ? Number(val) : null);
-                }}
-                className="px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-white/80 dark:bg-[#1c1917] text-stone-700 dark:text-stone-200 border border-stone-300/80 dark:border-stone-700/80 hover:border-sky-400 dark:hover:border-sky-600 focus:outline-none focus-visible:ring-2 focus-visible:ring-sky-500/60 cursor-pointer max-w-[190px] truncate"
-              >
-                <option value="">全部章节</option>
-                {chaptersMeta.map((ch) => {
-                  const cleanTitle = ch.title.replace(/^第[一二三四五六七八九十0-9]+章\s*/, '');
-                  return (
-                    <option key={ch.id} value={ch.id}>
-                      第{ch.id}章 {cleanTitle}
-                    </option>
-                  );
-                })}
-              </select>
+              <ChapterSelect
+                chapters={chaptersMeta}
+                selectedChapterId={selectedChapterId}
+                onSelectChapter={handleSelectChapter}
+                compact
+              />
             </div>
           </div>
         </div>
@@ -1083,7 +1071,8 @@ export const PracticeCanvas: React.FC<PracticeCanvasProps> = ({
       {/* Tab 1: Terminology Flashcards */}
       {activeTab === 'terms' && currentTerm && (
         <div className="flex-1 flex flex-col overflow-hidden">
-          <div className="px-3 pt-1.5 sm:px-4 sm:pt-2 shrink-0">
+          <div className="px-3 pt-1.5 md:px-6 md:pt-2 shrink-0 flex flex-col items-center">
+            <div className="w-full max-w-4xl">
             <ClayQuestionNav
               key="terms"
               currentIndex={activeTermIdx}
@@ -1117,6 +1106,7 @@ export const PracticeCanvas: React.FC<PracticeCanvasProps> = ({
               isImmersive={isImmersive}
               onToggleImmersive={onToggleImmersive}
             />
+            </div>
           </div>
 
           <div className="flex-1 overflow-y-auto px-3 py-2 md:px-6 md:py-3 flex flex-col items-center">
@@ -1128,7 +1118,7 @@ export const PracticeCanvas: React.FC<PracticeCanvasProps> = ({
                     return !prev;
                   })
                 }
-                className={`book-page ${bookTurnClass} w-full min-h-[320px] p-5 sm:p-7 flex flex-col justify-between cursor-pointer select-none group`}
+                className={`book-page ${bookTurnClass} w-full min-h-[320px] px-6 py-5 sm:px-8 sm:py-7 flex flex-col justify-between cursor-pointer select-none group`}
               >
                 <div className="book-marginalia flex items-center justify-between text-xs text-stone-600 dark:text-stone-400">
                   <span className="font-mono font-bold text-stone-800 dark:text-stone-200">
@@ -1193,7 +1183,8 @@ export const PracticeCanvas: React.FC<PracticeCanvasProps> = ({
       {/* Tab 2: Single Choice Drill */}
       {activeTab === 'choice' && currentChoice && (
         <div className="flex-1 flex flex-col overflow-hidden">
-          <div className="px-3 pt-1.5 sm:px-4 sm:pt-2 shrink-0">
+          <div className="px-3 pt-1.5 md:px-6 md:pt-2 shrink-0 flex flex-col items-center">
+            <div className="w-full max-w-4xl">
             <ClayQuestionNav
               key="choice"
               currentIndex={choiceIdx}
@@ -1228,11 +1219,12 @@ export const PracticeCanvas: React.FC<PracticeCanvasProps> = ({
               isImmersive={isImmersive}
               onToggleImmersive={onToggleImmersive}
             />
+            </div>
           </div>
 
           <div className="flex-1 overflow-y-auto px-3 py-2 md:px-6 md:py-3 flex flex-col items-center">
             <div className="book-stage w-full max-w-4xl mt-1 mb-6">
-              <article className={`book-page ${bookTurnClass} w-full min-h-[320px] p-5 sm:p-7 flex flex-col justify-between gap-5`}>
+              <article className={`book-page ${bookTurnClass} w-full min-h-[320px] px-6 py-5 sm:px-8 sm:py-7 flex flex-col justify-between gap-5`}>
                 {/* Top Marginalia */}
                 <div className="book-marginalia flex flex-wrap items-center justify-between gap-2 text-xs text-stone-600 dark:text-stone-400">
                   <div className="flex items-center gap-3">
@@ -1345,7 +1337,8 @@ export const PracticeCanvas: React.FC<PracticeCanvasProps> = ({
       {/* Tab 3: Calculation Drill */}
       {activeTab === 'calc' && currentCalc && (
         <div className="flex-1 flex flex-col overflow-hidden">
-          <div className="px-3 pt-1.5 sm:px-4 sm:pt-2 shrink-0">
+          <div className="px-3 pt-1.5 md:px-6 md:pt-2 shrink-0 flex flex-col items-center">
+            <div className="w-full max-w-4xl">
             <ClayQuestionNav
               key="calc"
               currentIndex={calcIdx}
@@ -1384,11 +1377,12 @@ export const PracticeCanvas: React.FC<PracticeCanvasProps> = ({
               isImmersive={isImmersive}
               onToggleImmersive={onToggleImmersive}
             />
+            </div>
           </div>
 
           <div className="flex-1 overflow-y-auto px-3 py-2 md:px-6 md:py-3 flex flex-col items-center">
             <div className="book-stage w-full max-w-4xl mt-1 mb-6">
-              <article className={`book-page ${bookTurnClass} w-full min-h-[320px] p-5 sm:p-7 flex flex-col justify-between gap-5`}>
+              <article className={`book-page ${bookTurnClass} w-full min-h-[320px] px-6 py-5 sm:px-8 sm:py-7 flex flex-col justify-between gap-5`}>
                 {/* Top Marginalia */}
                 <div className="book-marginalia flex flex-wrap items-center justify-between gap-2 text-xs text-stone-600 dark:text-stone-400">
                   <div className="flex flex-wrap items-center gap-3">
@@ -1495,7 +1489,8 @@ export const PracticeCanvas: React.FC<PracticeCanvasProps> = ({
       {/* Tab 4: Fill in blanks Drill */}
       {activeTab === 'fill' && currentFill && (
         <div className="flex-1 flex flex-col overflow-hidden">
-          <div className="px-3 pt-1.5 sm:px-4 sm:pt-2 shrink-0">
+          <div className="px-3 pt-1.5 md:px-6 md:pt-2 shrink-0 flex flex-col items-center">
+            <div className="w-full max-w-4xl">
             <ClayQuestionNav
               key="fill"
               currentIndex={fillIdx}
@@ -1531,6 +1526,7 @@ export const PracticeCanvas: React.FC<PracticeCanvasProps> = ({
               isImmersive={isImmersive}
               onToggleImmersive={onToggleImmersive}
             />
+            </div>
           </div>
 
           <div className="flex-1 overflow-y-auto px-3 py-2 md:px-6 md:py-3 flex flex-col items-center">
@@ -1542,7 +1538,7 @@ export const PracticeCanvas: React.FC<PracticeCanvasProps> = ({
                     return !prev;
                   })
                 }
-                className={`book-page ${bookTurnClass} w-full min-h-[320px] p-5 sm:p-7 flex flex-col justify-between gap-5 cursor-pointer select-none`}
+                className={`book-page ${bookTurnClass} w-full min-h-[320px] px-6 py-5 sm:px-8 sm:py-7 flex flex-col justify-between gap-5 cursor-pointer select-none`}
               >
                 {/* Top Marginalia */}
                 <div className="book-marginalia flex flex-wrap items-center justify-between gap-2 text-xs text-stone-600 dark:text-stone-400">
@@ -1618,7 +1614,8 @@ export const PracticeCanvas: React.FC<PracticeCanvasProps> = ({
       {/* Tab 5: Short Answer Drill */}
       {activeTab === 'short' && currentShort && (
         <div className="flex-1 flex flex-col overflow-hidden">
-          <div className="px-3 pt-1.5 sm:px-4 sm:pt-2 shrink-0">
+          <div className="px-3 pt-1.5 md:px-6 md:pt-2 shrink-0 flex flex-col items-center">
+            <div className="w-full max-w-4xl">
             <ClayQuestionNav
               key="short"
               currentIndex={shortIdx}
@@ -1657,11 +1654,12 @@ export const PracticeCanvas: React.FC<PracticeCanvasProps> = ({
               isImmersive={isImmersive}
               onToggleImmersive={onToggleImmersive}
             />
+            </div>
           </div>
 
           <div className="flex-1 overflow-y-auto px-3 py-2 md:px-6 md:py-3 flex flex-col items-center">
             <div className="book-stage w-full max-w-4xl mt-1 mb-6">
-              <article className={`book-page ${bookTurnClass} w-full min-h-[320px] p-5 sm:p-7 flex flex-col justify-between gap-5`}>
+              <article className={`book-page ${bookTurnClass} w-full min-h-[320px] px-6 py-5 sm:px-8 sm:py-7 flex flex-col justify-between gap-5`}>
                 {/* Top Marginalia */}
                 <div className="book-marginalia flex flex-wrap items-center justify-between gap-2 text-xs text-stone-600 dark:text-stone-400">
                   <div className="flex flex-wrap items-center gap-3">
@@ -1758,7 +1756,8 @@ export const PracticeCanvas: React.FC<PracticeCanvasProps> = ({
       {/* Tab 6: Essay Drill */}
       {activeTab === 'essay' && currentEssay && (
         <div className="flex-1 flex flex-col overflow-hidden">
-          <div className="px-3 pt-1.5 sm:px-4 sm:pt-2 shrink-0">
+          <div className="px-3 pt-1.5 md:px-6 md:pt-2 shrink-0 flex flex-col items-center">
+            <div className="w-full max-w-4xl">
             <ClayQuestionNav
               key="essay"
               currentIndex={essayIdx}
@@ -1794,11 +1793,12 @@ export const PracticeCanvas: React.FC<PracticeCanvasProps> = ({
               isImmersive={isImmersive}
               onToggleImmersive={onToggleImmersive}
             />
+            </div>
           </div>
 
           <div className="flex-1 overflow-y-auto px-3 py-2 md:px-6 md:py-3 flex flex-col items-center">
             <div className="book-stage w-full max-w-4xl mt-1 mb-6">
-              <article className={`book-page ${bookTurnClass} w-full min-h-[320px] p-5 sm:p-7 flex flex-col justify-between gap-5`}>
+              <article className={`book-page ${bookTurnClass} w-full min-h-[320px] px-6 py-5 sm:px-8 sm:py-7 flex flex-col justify-between gap-5`}>
                 {/* Top Marginalia */}
                 <div className="book-marginalia flex flex-wrap items-center justify-between gap-2 text-xs text-stone-600 dark:text-stone-400">
                   <div className="flex flex-wrap items-center gap-3">
