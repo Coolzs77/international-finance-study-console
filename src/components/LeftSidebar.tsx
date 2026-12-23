@@ -217,18 +217,14 @@ export const LeftSidebar: React.FC<LeftSidebarProps> = ({
                 aria-label={`筛选${pendingLabel}`}
                 aria-pressed={activeQuickFilter === 'pending'}
                 title={pendingLabel}
-                className={`w-9 py-1.5 rounded-xl border flex flex-col items-center justify-center gap-0.5 transition-colors cursor-pointer focus:outline-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-stone-400/70 ${
+                className={`w-8 sm:w-9 py-1.5 rounded-xl flex flex-col items-center justify-center gap-0.5 transition-all cursor-pointer focus:outline-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-stone-400/60 ${
                   activeQuickFilter === 'pending'
-                    ? 'bg-rose-500/12 border-rose-400/60 text-rose-600 dark:text-rose-400'
-                    : 'border-transparent text-stone-500 dark:text-stone-400 hover:bg-stone-200/60 dark:hover:bg-stone-800/70'
+                    ? 'bg-rose-500 text-white shadow-md shadow-rose-500/25'
+                    : 'text-rose-500 dark:text-rose-400 hover:bg-stone-200/60 dark:hover:bg-stone-800/70'
                 }`}
               >
                 <Clock className="w-3.5 h-3.5" />
-                <span
-                  className={`text-[10px] font-mono font-bold leading-none tabular-nums ${
-                    activeQuickFilter === 'pending' ? '' : 'text-rose-600 dark:text-rose-400'
-                  }`}
-                >
+                <span className="text-[10px] font-mono font-bold leading-none tabular-nums">
                   {pendingCount}
                 </span>
               </button>
@@ -239,18 +235,14 @@ export const LeftSidebar: React.FC<LeftSidebarProps> = ({
                 aria-label={`筛选${doneLabel}`}
                 aria-pressed={activeQuickFilter === 'done'}
                 title={doneLabel}
-                className={`w-9 py-1.5 rounded-xl border flex flex-col items-center justify-center gap-0.5 transition-colors cursor-pointer focus:outline-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-stone-400/70 ${
+                className={`w-8 sm:w-9 py-1.5 rounded-xl flex flex-col items-center justify-center gap-0.5 transition-all cursor-pointer focus:outline-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-stone-400/60 ${
                   activeQuickFilter === 'done'
-                    ? 'bg-emerald-500/12 border-emerald-500/60 text-emerald-700 dark:text-emerald-400'
-                    : 'border-transparent text-stone-500 dark:text-stone-400 hover:bg-stone-200/60 dark:hover:bg-stone-800/70'
+                    ? 'bg-emerald-600 text-white shadow-md shadow-emerald-500/25'
+                    : 'text-emerald-600 dark:text-emerald-400 hover:bg-stone-200/60 dark:hover:bg-stone-800/70'
                 }`}
               >
                 <CheckCircle2 className="w-3.5 h-3.5" />
-                <span
-                  className={`text-[10px] font-mono font-bold leading-none tabular-nums ${
-                    activeQuickFilter === 'done' ? '' : 'text-emerald-700 dark:text-emerald-400'
-                  }`}
-                >
+                <span className="text-[10px] font-mono font-bold leading-none tabular-nums">
                   {doneCount}
                 </span>
               </button>
