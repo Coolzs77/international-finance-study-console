@@ -556,6 +556,62 @@ export function App() {
     chapters: chaptersMeta,
   };
 
+  // Compute active practice tab progress for LeftSidebar chapter bars & collapsed badges
+  const leftSidebarPracticeProgress = useMemo(() => {
+    switch (practiceTab) {
+      case 'choice': {
+        const answeredIds = Object.keys(state.practiceChoiceAnswers || {}).map(Number);
+        const merged = Array.from(new Set([...(state.choiceMemorized || []), ...answeredIds]));
+        return {
+          tabLabel: '单选题',
+          isChoiceTab: true,
+          items: singleChoiceQuestions,
+          completedIds: merged,
+        };
+      }
+      case 'terms':
+        return {
+          tabLabel: '名词解释',
+          items: terminologyList,
+          completedIds: state.termMemorized || [],
+        };
+      case 'fill':
+        return {
+          tabLabel: '填空题',
+          items: fillInQuestions,
+          completedIds: state.fillMemorized || [],
+        };
+      case 'calc':
+        return {
+          tabLabel: '计算题',
+          items: calculationQuestions,
+          completedIds: state.calcMemorized || [],
+        };
+      case 'short':
+        return {
+          tabLabel: '简答题',
+          items: shortAnswerQuestions,
+          completedIds: state.shortMemorized || [],
+        };
+      case 'essay':
+      default:
+        return {
+          tabLabel: '论述题',
+          items: essayQuestions,
+          completedIds: state.essayMemorized || [],
+        };
+    }
+  }, [
+    practiceTab,
+    state.practiceChoiceAnswers,
+    state.choiceMemorized,
+    state.termMemorized,
+    state.fillMemorized,
+    state.calcMemorized,
+    state.shortMemorized,
+    state.essayMemorized,
+  ]);
+
   return (
     <div
       data-paper={paperTheme}
@@ -604,6 +660,7 @@ export function App() {
           recitationQuestions={recitationQuestions || []}
           homeworkCompleted={state.homeworkCompleted}
           homeworkQuestions={homeworkQuestions || []}
+          practiceProgress={leftSidebarPracticeProgress}
           className={mobileMenuOpen ? 'fixed inset-y-0 left-0 z-[45] flex shadow-2xl' : 'flex'}
           onCloseMobile={() => setMobileMenuOpen(false)}
           isCollapsed={mobileMenuOpen ? false : isMobileViewport || leftSidebarCollapsed}

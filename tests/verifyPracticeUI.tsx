@@ -4,6 +4,10 @@ import { ClayQuestionNav } from '../src/components/common/ClayQuestionNav';
 import { MarkdownViewer } from '../src/components/common/MarkdownViewer';
 import { PracticeCanvas, PracticeTab } from '../src/components/PracticeCanvas';
 import { SyncModal } from '../src/components/SyncModal';
+import { LeftSidebar } from '../src/components/LeftSidebar';
+import { chaptersMeta } from '../src/data/chapters';
+import { recitationQuestions } from '../src/data/recitation';
+import { homeworkQuestions } from '../src/data/homework';
 import { terminologyList } from '../src/data/terminology';
 import {
   singleChoiceQuestions,
@@ -277,6 +281,60 @@ assert(
     syncModalHtml.includes('云端恢复') &&
     syncModalHtml.includes('role="switch"'),
   'SyncModal renders portal marker, action buttons, and custom auto-sync switch'
+);
+
+// 10. LeftSidebar reflects active practice tab chapter progress (Option A: answered/mastered for choice)
+const ch1Choices = singleChoiceQuestions.filter((q) => q.chapterId === 1);
+const ch1DoneIds = ch1Choices.slice(0, 2).map((q) => q.id);
+const sidebarChoiceHtml = renderToStaticMarkup(
+  <LeftSidebar
+    currentMode="practice"
+    onSelectMode={() => {}}
+    chapters={chaptersMeta}
+    selectedChapterId={1}
+    onSelectChapter={() => {}}
+    memorizedList={[]}
+    recitationQuestions={recitationQuestions}
+    homeworkCompleted={[]}
+    homeworkQuestions={homeworkQuestions}
+    practiceProgress={{
+      tabLabel: '单选题',
+      isChoiceTab: true,
+      items: singleChoiceQuestions,
+      completedIds: ch1DoneIds,
+    }}
+  />
+);
+assert(
+  sidebarChoiceHtml.includes('章节 · 单选题') &&
+    sidebarChoiceHtml.includes(`2/${ch1Choices.length}`),
+  `LeftSidebar practice choice mode shows "章节 · 单选题" and "2/${ch1Choices.length}" for Ch 1`
+);
+
+const sidebarCollapsedChoiceHtml = renderToStaticMarkup(
+  <LeftSidebar
+    currentMode="practice"
+    onSelectMode={() => {}}
+    chapters={chaptersMeta}
+    selectedChapterId={1}
+    onSelectChapter={() => {}}
+    memorizedList={[]}
+    recitationQuestions={recitationQuestions}
+    homeworkCompleted={[]}
+    homeworkQuestions={homeworkQuestions}
+    isCollapsed={true}
+    practiceProgress={{
+      tabLabel: '单选题',
+      isChoiceTab: true,
+      items: singleChoiceQuestions,
+      completedIds: ch1DoneIds,
+    }}
+  />
+);
+assert(
+  sidebarCollapsedChoiceHtml.includes(`单选题未做 ${singleChoiceQuestions.length - 2} 题`) &&
+    sidebarCollapsedChoiceHtml.includes('单选题已做 2 题'),
+  'LeftSidebar collapsed rail shows active choice tab pending/done counts'
 );
 
 console.log('\n====================================================');

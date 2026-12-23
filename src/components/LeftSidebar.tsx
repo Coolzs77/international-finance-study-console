@@ -13,6 +13,13 @@ import { ChapterMeta } from '../data/types';
 
 export type AppMode = 'recitation' | 'homework' | 'practice' | 'mock-exam';
 
+export interface LeftSidebarPracticeProgress {
+  tabLabel: string;
+  isChoiceTab?: boolean;
+  items: { id: number; chapterId?: number; chapterRange?: string }[];
+  completedIds: number[];
+}
+
 interface LeftSidebarProps {
   currentMode: AppMode;
   onSelectMode: (mode: AppMode) => void;
@@ -23,12 +30,25 @@ interface LeftSidebarProps {
   recitationQuestions: { id: number; chapterId: number }[];
   homeworkCompleted: number[];
   homeworkQuestions: { id: number; chapterId: number }[];
+  practiceProgress?: LeftSidebarPracticeProgress;
   className?: string;
   onCloseMobile?: () => void;
   isCollapsed?: boolean;
   onToggleCollapse?: () => void;
   onQuickFilter?: (target: 'pending' | 'done') => void;
   activeQuickFilter?: 'pending' | 'done' | null;
+}
+
+function matchesChapterItem(
+  item: { chapterId?: number; chapterRange?: string },
+  chId: number
+): boolean {
+  if (item.chapterId !== undefined) return item.chapterId === chId;
+  if (item.chapterRange) {
+    const numMatch = new RegExp(`第\\s*0?${chId}\\s*章|[^\\d]${chId}[^\\d]`).test(item.chapterRange);
+    return numMatch || item.chapterRange.includes(`第${chId}章`);
+  }
+  return false;
 }
 
 export const LeftSidebar: React.FC<LeftSidebarProps> = ({
@@ -41,6 +61,7 @@ export const LeftSidebar: React.FC<LeftSidebarProps> = ({
   recitationQuestions,
   homeworkCompleted,
   homeworkQuestions,
+  practiceProgress,
   className = '',
   onCloseMobile,
   isCollapsed = false,
@@ -75,7 +96,7 @@ export const LeftSidebar: React.FC<LeftSidebarProps> = ({
     },
   ];
 
-  // Helper to compute chapter stats
+  // Helper to compute chapter stats for the active mode/tab
   const getChapterStats = (chId: number) => {
     if (currentMode === 'homework') {
       const qList = homeworkQuestions.filter((q) => q.chapterId === chId);
@@ -83,14 +104,29 @@ export const LeftSidebar: React.FC<LeftSidebarProps> = ({
       const completed = qList.filter((q) => homeworkCompleted.includes(q.id)).length;
       const pct = total > 0 ? Math.round((completed / total) * 100) : 0;
       return { completed, total, pct };
-    } else {
-      const qList = recitationQuestions.filter((q) => q.chapterId === chId);
+    }
+    if (currentMode === 'practice' && practiceProgress) {
+      const qList = practiceProgress.items.filter((q) => matchesChapterItem(q, chId));
       const total = qList.length;
-      const completed = qList.filter((q) => memorizedList.includes(q.id)).length;
+      const completed = qList.filter((q) => practiceProgress.completedIds.includes(q.id)).length;
       const pct = total > 0 ? Math.round((completed / total) * 100) : 0;
       return { completed, total, pct };
     }
+    const qList = recitationQuestions.filter((q) => q.chapterId === chId);
+    const total = qList.length;
+    const completed = qList.filter((q) => memorizedList.includes(q.id)).length;
+    const pct = total > 0 ? Math.round((completed / total) * 100) : 0;
+    return { completed, total, pct };
   };
+
+  const chapterHeaderLabel =
+    currentMode === 'homework'
+      ? '章节 · 作业'
+      : currentMode === 'practice'
+      ? `章节 · ${practiceProgress?.tabLabel || '专项'}`
+      : currentMode === 'mock-exam'
+      ? '章节 · 速记总览'
+      : '章节 · 速记';
 
   const getChapterIcon = (chId: number) => {
     const icons = ['🏛️', '⚖️', '📑', '🏦', '📈', '💳', '🎯', '🛠️', '🔄', '🛡️', '🔍'];
@@ -99,9 +135,28 @@ export const LeftSidebar: React.FC<LeftSidebarProps> = ({
 
   if (isCollapsed) {
     const isHomework = currentMode === 'homework';
-    const doneCount = isHomework ? homeworkCompleted.length : memorizedList.length;
-    const totalItems = isHomework ? homeworkQuestions.length : recitationQuestions.length;
+    const isPractice = currentMode === 'practice' && Boolean(practiceProgress);
+    const totalItems = isPractice
+      ? practiceProgress!.items.length
+      : isHomework
+      ? homeworkQuestions.length
+      : recitationQuestions.length;
+    const doneCount = isPractice
+      ? practiceProgress!.items.filter((q) => practiceProgress!.completedIds.includes(q.id)).length
+      : isHomework
+      ? homeworkCompleted.length
+      : memorizedList.length;
     const pendingCount = Math.max(0, totalItems - doneCount);
+    const pendingLabel = isPractice
+      ? `${practiceProgress!.tabLabel}${practiceProgress!.isChoiceTab ? '未做' : '未掌握'} ${pendingCount} 题`
+      : isHomework
+      ? `未做 ${pendingCount} 题`
+      : `未背 ${pendingCount} 题`;
+    const doneLabel = isPractice
+      ? `${practiceProgress!.tabLabel}${practiceProgress!.isChoiceTab ? '已做' : '已掌握'} ${doneCount} 题`
+      : isHomework
+      ? `已做 ${doneCount} 题`
+      : `已背 ${doneCount} 题`;
 
     return (
       <aside
@@ -149,9 +204,9 @@ export const LeftSidebar: React.FC<LeftSidebarProps> = ({
           <button
             type="button"
             onClick={() => onQuickFilter?.('pending')}
-            aria-label={isHomework ? `筛选未做 (${pendingCount} 题)` : `筛选未背 (${pendingCount} 题)`}
+            aria-label={`筛选${pendingLabel}`}
             aria-pressed={activeQuickFilter === 'pending'}
-            title={isHomework ? `未做 ${pendingCount} 题` : `未背 ${pendingCount} 题`}
+            title={pendingLabel}
             className={`relative w-8 h-8 sm:w-9 sm:h-9 rounded-xl flex items-center justify-center transition-colors cursor-pointer ${
               activeQuickFilter === 'pending'
                 ? 'bg-rose-500/15 text-rose-600 dark:text-rose-400 ring-1 ring-rose-400/60'
@@ -167,9 +222,9 @@ export const LeftSidebar: React.FC<LeftSidebarProps> = ({
           <button
             type="button"
             onClick={() => onQuickFilter?.('done')}
-            aria-label={isHomework ? `筛选已做 (${doneCount} 题)` : `筛选已背 (${doneCount} 题)`}
+            aria-label={`筛选${doneLabel}`}
             aria-pressed={activeQuickFilter === 'done'}
-            title={isHomework ? `已做 ${doneCount} 题` : `已背 ${doneCount} 题`}
+            title={doneLabel}
             className={`relative w-8 h-8 sm:w-9 sm:h-9 rounded-xl flex items-center justify-center transition-colors cursor-pointer ${
               activeQuickFilter === 'done'
                 ? 'bg-emerald-500/15 text-emerald-700 dark:text-emerald-400 ring-1 ring-emerald-500/60'
@@ -242,7 +297,9 @@ export const LeftSidebar: React.FC<LeftSidebarProps> = ({
       {/* Chapters Tree (Book TOC Rows) */}
       <div className="flex flex-col gap-2 flex-1 min-h-0">
         <div className="flex items-center justify-between px-1">
-          <span className="text-[11px] font-semibold text-stone-600 dark:text-stone-400">章节 ({chapters.length})</span>
+          <span className="text-[11px] font-semibold text-stone-600 dark:text-stone-400">
+            {chapterHeaderLabel}
+          </span>
           <button
             onClick={() => onSelectChapter(null)}
             className={`text-xs font-semibold transition-colors cursor-pointer ${
