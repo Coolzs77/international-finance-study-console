@@ -18,6 +18,7 @@ export interface LeftSidebarPracticeProgress {
   isChoiceTab?: boolean;
   items: { id: number; chapterId?: number; chapterRange?: string }[];
   completedIds: number[];
+  wrongIds?: number[];
 }
 
 interface LeftSidebarProps {
@@ -103,20 +104,28 @@ export const LeftSidebar: React.FC<LeftSidebarProps> = ({
       const total = qList.length;
       const completed = qList.filter((q) => homeworkCompleted.includes(q.id)).length;
       const pct = total > 0 ? Math.round((completed / total) * 100) : 0;
-      return { completed, total, pct };
+      return { completed, total, pct, correct: completed, wrong: 0, correctPct: pct, wrongPct: 0 };
     }
     if (currentMode === 'practice' && practiceProgress) {
       const qList = practiceProgress.items.filter((q) => matchesChapterItem(q, chId));
       const total = qList.length;
-      const completed = qList.filter((q) => practiceProgress.completedIds.includes(q.id)).length;
+      const wrongSet = new Set(practiceProgress.wrongIds || []);
+      const wrong = qList.filter((q) => wrongSet.has(q.id)).length;
+      const correct = qList.filter(
+        (q) => practiceProgress.completedIds.includes(q.id) && !wrongSet.has(q.id)
+      ).length;
+      const completed = correct + wrong;
       const pct = total > 0 ? Math.round((completed / total) * 100) : 0;
-      return { completed, total, pct };
+      const correctPct = total > 0 ? Math.round((correct / total) * 100) : 0;
+      const wrongPct =
+        total > 0 ? Math.min(100 - correctPct, Math.round((wrong / total) * 100)) : 0;
+      return { completed, total, pct, correct, wrong, correctPct, wrongPct };
     }
     const qList = recitationQuestions.filter((q) => q.chapterId === chId);
     const total = qList.length;
     const completed = qList.filter((q) => memorizedList.includes(q.id)).length;
     const pct = total > 0 ? Math.round((completed / total) * 100) : 0;
-    return { completed, total, pct };
+    return { completed, total, pct, correct: completed, wrong: 0, correctPct: pct, wrongPct: 0 };
   };
 
   const chapterHeaderLabel =
@@ -339,29 +348,42 @@ export const LeftSidebar: React.FC<LeftSidebarProps> = ({
                       第{ch.id}章 {cleanTitle}
                     </span>
                   </div>
-                  <span
-                    className={`text-[11px] font-mono font-bold flex-shrink-0 tabular-nums ${
-                      stats.pct === 100
-                        ? 'text-emerald-700 dark:text-emerald-400'
-                        : 'text-stone-600 dark:text-stone-400'
-                    }`}
-                  >
-                    {stats.completed}/{stats.total}
-                  </span>
+                  <div className="flex items-center gap-1.5 flex-shrink-0">
+                    {stats.wrong > 0 && (
+                      <span className="text-[10px] font-mono font-bold text-rose-600 dark:text-rose-400 tabular-nums">
+                        {stats.wrong}错
+                      </span>
+                    )}
+                    <span
+                      className={`text-[11px] font-mono font-bold tabular-nums ${
+                        stats.pct === 100 && stats.wrong === 0
+                          ? 'text-emerald-700 dark:text-emerald-400'
+                          : 'text-stone-600 dark:text-stone-400'
+                      }`}
+                    >
+                      {stats.completed}/{stats.total}
+                    </span>
+                  </div>
                 </div>
 
-                {/* 章节完成进度条 */}
-                <div className="w-full h-1 rounded-full bg-stone-300/70 dark:bg-stone-800 overflow-hidden">
-                  <div
-                    className={`h-full rounded-full transition-colors duration-300 ${
-                      stats.pct === 100
-                        ? 'bg-emerald-500'
-                        : stats.pct > 0
-                        ? 'bg-amber-600 dark:bg-amber-500'
-                        : 'bg-transparent'
-                    }`}
-                    style={{ width: `${stats.pct}%` }}
-                  />
+                {/* 章节完成进度条（绿=掌握/答对，红=错题） */}
+                <div className="w-full h-1 rounded-full bg-stone-300/70 dark:bg-stone-800 overflow-hidden flex">
+                  {stats.correctPct > 0 && (
+                    <div
+                      className={`h-full transition-all duration-300 ${
+                        stats.correctPct === 100 || stats.wrong > 0
+                          ? 'bg-emerald-500'
+                          : 'bg-amber-600 dark:bg-amber-500'
+                      }`}
+                      style={{ width: `${stats.correctPct}%` }}
+                    />
+                  )}
+                  {stats.wrongPct > 0 && (
+                    <div
+                      className="h-full bg-rose-500 transition-all duration-300"
+                      style={{ width: `${stats.wrongPct}%` }}
+                    />
+                  )}
                 </div>
               </button>
             );

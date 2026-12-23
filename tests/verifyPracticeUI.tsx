@@ -337,6 +337,37 @@ assert(
   'LeftSidebar collapsed rail shows active choice tab pending/done counts'
 );
 
+// 11. LeftSidebar splits bar into green (correct) and rose (wrong) when wrongIds exist
+const ch1AllIds = ch1Choices.map((q) => q.id);
+const ch1WrongIds = [ch1Choices[0].id];
+const sidebarWrongHtml = renderToStaticMarkup(
+  <LeftSidebar
+    currentMode="practice"
+    onSelectMode={() => {}}
+    chapters={chaptersMeta}
+    selectedChapterId={1}
+    onSelectChapter={() => {}}
+    memorizedList={[]}
+    recitationQuestions={recitationQuestions}
+    homeworkCompleted={[]}
+    homeworkQuestions={homeworkQuestions}
+    practiceProgress={{
+      tabLabel: '单选题',
+      isChoiceTab: true,
+      items: singleChoiceQuestions,
+      completedIds: ch1AllIds,
+      wrongIds: ch1WrongIds,
+    }}
+  />
+);
+assert(
+  sidebarWrongHtml.includes('bg-rose-500') &&
+    sidebarWrongHtml.includes('bg-emerald-500') &&
+    sidebarWrongHtml.includes('1错') &&
+    !sidebarWrongHtml.includes(`text-emerald-700 dark:text-emerald-400 tabular-nums">${ch1Choices.length}/${ch1Choices.length}`),
+  'LeftSidebar splits progress bar into green/rose and shows 1错 when chapter has wrong answers'
+);
+
 console.log('\n====================================================');
 console.log(`   PRACTICE UI AUDIT: ${passCount} PASSED, ${failCount} FAILED`);
 console.log('====================================================\n');

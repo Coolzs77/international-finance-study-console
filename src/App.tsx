@@ -560,13 +560,18 @@ export function App() {
   const leftSidebarPracticeProgress = useMemo(() => {
     switch (practiceTab) {
       case 'choice': {
-        const answeredIds = Object.keys(state.practiceChoiceAnswers || {}).map(Number);
+        const answers = state.practiceChoiceAnswers || {};
+        const answeredIds = Object.keys(answers).map(Number);
+        const wrongIds = singleChoiceQuestions
+          .filter((q) => answers[q.id] && answers[q.id] !== q.correctKey)
+          .map((q) => q.id);
         const merged = Array.from(new Set([...(state.choiceMemorized || []), ...answeredIds]));
         return {
           tabLabel: '单选题',
           isChoiceTab: true,
           items: singleChoiceQuestions,
           completedIds: merged,
+          wrongIds,
         };
       }
       case 'terms':
