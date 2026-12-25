@@ -1,4 +1,4 @@
-import { useState, useEffect, useCallback } from 'react';
+import { useState, useEffect, useCallback, useRef } from 'react';
 import { UserMasteryState, ExamRecord } from '../data/types';
 import { syncService } from '../services/syncService';
 
@@ -113,10 +113,17 @@ export function useStudyState() {
     return defaultState;
   });
 
-  // Save to localStorage & trigger sync on change
+  const didMountRef = useRef(false);
+
+  // Save to localStorage & trigger sync on user-driven changes only (never overwrite cloud on mount)
   useEffect(() => {
     try {
       localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+      if (!didMountRef.current) {
+        didMountRef.current = true;
+        syncService.markSyncedDigest(state);
+        return;
+      }
       syncService.triggerAutoSync(state);
       syncService.broadcastLocalChange(state);
     } catch (e) {
@@ -127,10 +134,11 @@ export function useStudyState() {
   // Listen for BroadcastChannel updates from other tabs
   useEffect(() => {
     syncService.registerExternalUpdateHandler((incoming) => {
-      setState((prev) => ({
-        ...prev,
-        ...incoming,
-      }));
+      setState((prev) => {
+        const merged = normalizeState({ ...prev, ...incoming });
+        syncService.markSyncedDigest(merged);
+        return merged;
+      });
     });
   }, []);
 
@@ -297,7 +305,9 @@ export function useStudyState() {
   }, []);
 
   const importState = useCallback((newState: UserMasteryState) => {
-    setState(normalizeState(newState));
+    const normalized = normalizeState(newState);
+    syncService.markSyncedDigest(normalized);
+    setState(normalized);
   }, []);
 
   const resetAllProgress = useCallback(() => {

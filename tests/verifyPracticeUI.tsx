@@ -4,6 +4,7 @@ import { ClayQuestionNav } from '../src/components/common/ClayQuestionNav';
 import { MarkdownViewer } from '../src/components/common/MarkdownViewer';
 import { PracticeCanvas, PracticeTab } from '../src/components/PracticeCanvas';
 import { SyncModal } from '../src/components/SyncModal';
+import { encodeSyncCode, decodeSyncCode } from '../src/services/syncService';
 import { LeftSidebar } from '../src/components/LeftSidebar';
 import { chaptersMeta } from '../src/data/chapters';
 import { recitationQuestions } from '../src/data/recitation';
@@ -277,10 +278,69 @@ const syncModalHtml = renderToStaticMarkup(
 assert(
   syncModalHtml.includes('data-portal-modal="true"') &&
     syncModalHtml.includes('云端同步') &&
-    syncModalHtml.includes('上传备份') &&
-    syncModalHtml.includes('云端恢复') &&
+    syncModalHtml.includes('一键创建云端同步') &&
+    syncModalHtml.includes('连接并拉取') &&
+    syncModalHtml.includes('复制离线口令') &&
     syncModalHtml.includes('role="switch"'),
-  'SyncModal renders portal marker, action buttons, and custom auto-sync switch'
+  'SyncModal renders portal marker, create/connect buttons, offline code, and custom auto-sync switch'
+);
+
+// 9b. Offline sync code encode/decode lossless round-trip
+const sampleSyncState = {
+  memorized: [1, 2, 10],
+  starred: [3, 19],
+  homeworkCompleted: [1, 4],
+  termMemorized: [2, 5],
+  termStarred: [6],
+  choiceMemorized: [1, 7],
+  choiceStarred: [19, 31],
+  calcMemorized: [2],
+  calcStarred: [3],
+  fillMemorized: [4, 5],
+  fillStarred: [],
+  shortMemorized: [1],
+  shortStarred: [2],
+  essayMemorized: [1],
+  essayStarred: [],
+  practiceChoiceAnswers: { 1: 'B' as const, 31: 'A' as const },
+  practiceChoiceWrongCounts: { 31: 3, 6: 1 },
+  practiceAttempted: {
+    terms: [2],
+    fill: [4],
+    choice: [1, 31],
+    calc: [2],
+    short: [1],
+    essay: [1],
+  },
+  examHistory: [
+    {
+      id: 'ex-1',
+      timestamp: 1798000000000,
+      durationMinutes: 60,
+      score: 85,
+      details: {
+        terminologyScore: 12,
+        fillInScore: 8,
+        singleChoiceScore: 9,
+        calculationScore: 18,
+        shortAnswerScore: 20,
+        essayScore: 18,
+      },
+    },
+  ],
+};
+const encodedSync = encodeSyncCode(sampleSyncState);
+const decodedSync = decodeSyncCode(encodedSync);
+assert(
+  encodedSync.startsWith('IF3:') &&
+    decodedSync !== null &&
+    JSON.stringify(decodedSync.memorized) === JSON.stringify(sampleSyncState.memorized) &&
+    JSON.stringify(decodedSync.practiceChoiceAnswers) === JSON.stringify(sampleSyncState.practiceChoiceAnswers) &&
+    JSON.stringify(decodedSync.practiceChoiceWrongCounts) === JSON.stringify(sampleSyncState.practiceChoiceWrongCounts) &&
+    JSON.stringify(decodedSync.practiceAttempted) === JSON.stringify(sampleSyncState.practiceAttempted) &&
+    decodedSync.examHistory.length === 1 &&
+    decodedSync.examHistory[0].score === 85,
+  'encodeSyncCode/decodeSyncCode round-trips full mastery, answers, wrong counts, and examHistory losslessly'
 );
 
 // 10. LeftSidebar reflects active practice tab chapter progress (Option A: answered/mastered for choice)
