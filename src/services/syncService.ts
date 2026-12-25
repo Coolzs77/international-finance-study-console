@@ -1,7 +1,7 @@
 import { UserMasteryState } from '../data/types';
 
 export interface SyncStatus {
-  account: string; // Current cloud sync room ID (kept named `account` for compatibility)
+  account: string;
   autoSyncEnabled: boolean;
   isSyncing: boolean;
   lastSyncedAt: number | null;
@@ -11,7 +11,6 @@ export interface SyncStatus {
 export interface CloudSyncResult {
   ok: boolean;
   found?: boolean;
-  syncId?: string;
   state?: Partial<UserMasteryState>;
   updatedAt?: number;
   error?: string;
@@ -19,14 +18,69 @@ export interface CloudSyncResult {
 
 type SyncListener = (status: SyncStatus) => void;
 
-const SYNC_API_BASE = 'https://api.restful-api.dev/objects';
-const SYNC_OBJECT_NAME = 'if-study-console-nwafu';
+const DWEET_WRITE_URL = 'https://dweet.cc/dweet/for/';
+const DWEET_READ_URL = 'https://dweet.cc/get/latest/dweet/for/';
+const CLOUD_NAMESPACE = 'if-study-console-nwafu-v3:';
 const SYNC_CODE_PREFIX = 'IF3:';
 const REQUEST_TIMEOUT_MS = 12000;
 
 function hasLocalStorage(): boolean {
   return typeof localStorage !== 'undefined' && typeof localStorage.getItem === 'function';
 }
+
+// Pure-JS SHA-256 (works synchronously in HTTP, HTTPS, and Node SSR without crypto.subtle)
+const sha256Hex = (input: string): string => {
+  const bytes = new TextEncoder().encode(input);
+  const words: number[] = [];
+  for (let i = 0; i < bytes.length; i++) {
+    words[i >> 2] = (words[i >> 2] || 0) | (bytes[i] << (24 - (i % 4) * 8));
+  }
+  const bitLen = bytes.length * 8;
+  words[bitLen >> 5] = (words[bitLen >> 5] || 0) | (0x80 << (24 - (bitLen % 32)));
+  words[(((bitLen + 64) >> 9) << 4) + 15] = bitLen;
+
+  const K = [
+    0x428a2f98, 0x71374491, 0xb5c0fbcf, 0xe9b5dba5, 0x3956c25b, 0x59f111f1, 0x923f82a4, 0xab1c5ed5,
+    0xd807aa98, 0x12835b01, 0x243185be, 0x550c7dc3, 0x72be5d74, 0x80deb1fe, 0x9bdc06a7, 0xc19bf174,
+    0xe49b69c1, 0xefbe4786, 0x0fc19dc6, 0x240ca1cc, 0x2de92c6f, 0x4a7484aa, 0x5cb0a9dc, 0x76f988da,
+    0x983e5152, 0xa831c66d, 0xb00327c8, 0xbf597fc7, 0xc6e00bf3, 0xd5a79147, 0x06ca6351, 0x14292967,
+    0x27b70a85, 0x2e1b2138, 0x4d2c6dfc, 0x53380d13, 0x650a7354, 0x766a0abb, 0x81c2c92e, 0x92722c85,
+    0xa2bfe8a1, 0xa81a664b, 0xc24b8b70, 0xc76c51a3, 0xd192e819, 0xd6990624, 0xf40e3585, 0x106aa070,
+    0x19a4c116, 0x1e376c08, 0x2748774c, 0x34b0bcb5, 0x391c0cb3, 0x4ed8aa4a, 0x5b9cca4f, 0x682e6ff3,
+    0x748f82ee, 0x78a5636f, 0x84c87814, 0x8cc70208, 0x90befffa, 0xa4506ceb, 0xbef9a3f7, 0xc67178f2,
+  ];
+  let H = [
+    0x6a09e667, 0xbb67ae85, 0x3c6ef372, 0xa54ff53a,
+    0x510e527f, 0x9b05688c, 0x1f83d9ab, 0x5be0cd19,
+  ];
+
+  const rr = (n: number, c: number) => (n >>> c) | (n << (32 - c));
+  const w = new Array<number>(64);
+
+  for (let j = 0; j < words.length; j += 16) {
+    for (let i = 0; i < 16; i++) w[i] = words[j + i] || 0;
+    for (let i = 16; i < 64; i++) {
+      const s0 = rr(w[i - 15], 7) ^ rr(w[i - 15], 18) ^ (w[i - 15] >>> 3);
+      const s1 = rr(w[i - 2], 17) ^ rr(w[i - 2], 19) ^ (w[i - 2] >>> 10);
+      w[i] = (w[i - 16] + s0 + w[i - 7] + s1) | 0;
+    }
+
+    let [a, b, c, d, e, f, g, h] = H;
+    for (let i = 0; i < 64; i++) {
+      const S1 = rr(e, 6) ^ rr(e, 11) ^ rr(e, 25);
+      const ch = (e & f) ^ (~e & g);
+      const temp1 = (h + S1 + ch + K[i] + w[i]) | 0;
+      const S0 = rr(a, 2) ^ rr(a, 13) ^ rr(a, 22);
+      const maj = (a & b) ^ (a & c) ^ (b & c);
+      const temp2 = (S0 + maj) | 0;
+      h = g; g = f; f = e; e = (d + temp1) | 0;
+      d = c; c = b; b = a; a = (temp1 + temp2) | 0;
+    }
+    H = H.map((val, idx) => (val + [a, b, c, d, e, f, g, h][idx]) | 0);
+  }
+
+  return H.map((x) => (x >>> 0).toString(16).padStart(8, '0')).join('');
+};
 
 function bytesToBase64Url(bytes: Uint8Array): string {
   let binary = '';
@@ -240,7 +294,7 @@ function formatSyncError(err: unknown, fallback: string): string {
 }
 
 class CloudSyncManager {
-  private roomIdKey = 'if_sync_room_id';
+  private accountKey = 'if_sync_account';
   private autoSyncKey = 'if_auto_sync_enabled';
   private lastSyncedKey = 'if_last_synced_time';
   private channel: BroadcastChannel | null = null;
@@ -278,65 +332,48 @@ class CloudSyncManager {
     return () => this.listeners.delete(fn);
   }
 
-  public getStatus(): SyncStatus {
-    const id = this.getSyncId();
-    return {
-      account: id,
-      autoSyncEnabled: this.isAutoSyncEnabled(),
-      isSyncing: this.isSyncing,
-      lastSyncedAt: this.getLastSyncedAt(),
-      statusText: this.isSyncing ? '正在同步中...' : id ? '云端已连接' : '未绑定云端同步码',
-    };
+  public getCloudKey(account: string): string {
+    const normalized = account.trim().toLowerCase();
+    return `if_nwafu_${sha256Hex(CLOUD_NAMESPACE + normalized).slice(0, 28)}`;
   }
 
-  private emitStatus(text?: string) {
-    const s = this.getStatus();
-    if (text) s.statusText = text;
-    this.listeners.forEach((fn) => fn(s));
-  }
-
-  public getSyncId(): string {
+  public getAccount(): string {
     if (!hasLocalStorage()) return '';
-    return (localStorage.getItem(this.roomIdKey) || '').trim();
+    return (localStorage.getItem(this.accountKey) || '').trim();
   }
 
-  public setSyncId(id: string) {
-    const trimmed = id.trim();
+  public setAccount(account: string, enableAutoSync = false) {
+    const trimmed = account.trim();
     if (hasLocalStorage()) {
       if (trimmed) {
-        localStorage.setItem(this.roomIdKey, trimmed);
+        localStorage.setItem(this.accountKey, trimmed);
+        if (enableAutoSync) {
+          localStorage.setItem(this.autoSyncKey, 'true');
+        }
       } else {
-        localStorage.removeItem(this.roomIdKey);
+        localStorage.removeItem(this.accountKey);
         localStorage.removeItem(this.lastSyncedKey);
       }
     }
-    if (!trimmed) {
-      if (this.debounceTimer) {
-        clearTimeout(this.debounceTimer);
-        this.debounceTimer = null;
-      }
-      this.lastSyncedDigest = '';
+    this.emitStatus();
+  }
+
+  public clearAccount() {
+    if (this.debounceTimer) {
+      clearTimeout(this.debounceTimer);
+      this.debounceTimer = null;
     }
-    this.emitStatus(trimmed ? '云端同步码已绑定' : '已解绑云端同步码');
-  }
-
-  public unbind() {
-    this.setSyncId('');
-  }
-
-  // Backward-compatible aliases
-  public getAccount(): string {
-    return this.getSyncId();
-  }
-
-  public setAccount(account: string) {
-    this.setSyncId(account);
+    if (hasLocalStorage()) {
+      localStorage.removeItem(this.accountKey);
+      localStorage.removeItem(this.lastSyncedKey);
+    }
+    this.lastSyncedDigest = '';
+    this.emitStatus('已退出账号');
   }
 
   public isAutoSyncEnabled(): boolean {
     if (!hasLocalStorage()) return true;
-    const val = localStorage.getItem(this.autoSyncKey);
-    return val !== 'false';
+    return localStorage.getItem(this.autoSyncKey) !== 'false';
   }
 
   public setAutoSyncEnabled(enabled: boolean) {
@@ -358,18 +395,45 @@ class CloudSyncManager {
     }
   }
 
+  public getStatus(customText?: string): SyncStatus {
+    const account = this.getAccount();
+    const autoSyncEnabled = this.isAutoSyncEnabled();
+    const text =
+      customText ||
+      (this.isSyncing
+        ? '正在同步中...'
+        : account
+        ? autoSyncEnabled
+          ? `自动同步已开启 (${account})`
+          : `已填账号 (${account})，可手动同步`
+        : '输入账号即可开启多端同步');
+    return {
+      account,
+      autoSyncEnabled,
+      isSyncing: this.isSyncing,
+      lastSyncedAt: this.getLastSyncedAt(),
+      statusText: text,
+    };
+  }
+
+  private emitStatus(text?: string) {
+    const s = this.getStatus(text);
+    this.listeners.forEach((fn) => fn(s));
+  }
+
   public markSyncedDigest(state: UserMasteryState) {
     this.lastSyncedDigest = computeStateDigest(state);
   }
 
   public triggerAutoSync(state: UserMasteryState) {
-    if (!this.isAutoSyncEnabled() || !this.getSyncId()) return;
+    const account = this.getAccount();
+    if (!account || !this.isAutoSyncEnabled()) return;
     const digest = computeStateDigest(state);
     if (digest === this.lastSyncedDigest) return;
     if (this.debounceTimer) clearTimeout(this.debounceTimer);
     this.debounceTimer = setTimeout(() => {
-      this.pushToCloud(state).catch((e) => console.warn('Auto sync fail', e));
-    }, 1500);
+      this.backupToCloud(account, state, false).catch((e) => console.warn('Auto sync fail', e));
+    }, 2000);
   }
 
   public broadcastLocalChange(state: UserMasteryState) {
@@ -380,148 +444,189 @@ class CloudSyncManager {
     }
   }
 
-  /** Create a new cloud sync room and upload the current state immediately. */
-  public async createCloudRoom(state: UserMasteryState): Promise<CloudSyncResult> {
-    this.isSyncing = true;
-    this.emitStatus('正在创建云端同步...');
+  /** Backup current progress to cloud under a short custom account (e.g. "zsz"). */
+  public async backupToCloud(
+    account: string,
+    state: UserMasteryState,
+    force = true
+  ): Promise<CloudSyncResult> {
+    const acc = account.trim();
+    if (!acc) return { ok: false, error: '请先输入自定义备考账号（如：zsz）' };
 
-    try {
-      const encoded = encodeSyncCode(state);
-      const ts = Date.now();
-      const resp = await fetchWithTimeout(SYNC_API_BASE, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          name: SYNC_OBJECT_NAME,
-          data: { v: 3, ts, p: encoded },
-        }),
-      });
-
-      if (!resp.ok) {
-        throw new Error(`HTTP ${resp.status}`);
-      }
-
-      const resJson = (await resp.json()) as { id?: string; data?: { p?: string } };
-      if (!resJson?.id || resJson?.data?.p !== encoded) {
-        throw new Error('云端返回校验失败，请重试');
-      }
-
-      this.setSyncId(resJson.id);
-      this.lastSyncedDigest = computeStateDigest(state);
-      this.setLastSyncedAt(ts);
-      this.isSyncing = false;
-      this.emitStatus('云端同步已开启');
-      return { ok: true, syncId: resJson.id, updatedAt: ts };
-    } catch (err) {
-      this.isSyncing = false;
-      const message = formatSyncError(err, '创建云端同步失败');
-      this.emitStatus(`创建失败: ${message}`);
-      return { ok: false, error: message };
-    }
-  }
-
-  public async pushToCloud(state: UserMasteryState, force = false): Promise<CloudSyncResult> {
-    const syncId = this.getSyncId();
-    if (!syncId) return { ok: false, error: '请先创建或绑定云端同步码' };
-
+    this.setAccount(acc, true);
     const digest = computeStateDigest(state);
     if (!force && digest === this.lastSyncedDigest) {
-      return { ok: true, syncId, updatedAt: this.getLastSyncedAt() || Date.now() };
+      return { ok: true, updatedAt: this.getLastSyncedAt() || Date.now() };
     }
 
     this.isSyncing = true;
     this.emitStatus('正在备份到云端...');
 
     try {
+      const cloudKey = this.getCloudKey(acc);
       const encoded = encodeSyncCode(state);
       const ts = Date.now();
-      const resp = await fetchWithTimeout(`${SYNC_API_BASE}/${encodeURIComponent(syncId)}`, {
-        method: 'PUT',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          name: SYNC_OBJECT_NAME,
-          data: { v: 3, ts, p: encoded },
-        }),
+      const body = new URLSearchParams({
+        v: '3',
+        ts: String(ts),
+        p: encoded,
       });
 
-      if (resp.status === 404) {
-        throw new Error('云端同步码不存在或已过期，请重新创建');
-      }
+      const resp = await fetchWithTimeout(`${DWEET_WRITE_URL}${cloudKey}`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+        body: body.toString(),
+      });
+
       if (!resp.ok) {
         throw new Error(`HTTP ${resp.status}`);
       }
 
-      const resJson = (await resp.json()) as { id?: string; data?: { p?: string } };
-      if (!resJson?.id || resJson.id !== syncId || resJson?.data?.p !== encoded) {
+      const resJson = (await resp.json()) as {
+        this?: string;
+        with?: { content?: { p?: string } };
+      };
+      if (resJson?.this !== 'succeeded' || resJson?.with?.content?.p !== encoded) {
         throw new Error('云端写入校验失败，数据未保存');
       }
 
       this.lastSyncedDigest = digest;
       this.setLastSyncedAt(ts);
       this.isSyncing = false;
-      this.emitStatus('云端备份成功');
-      return { ok: true, syncId, updatedAt: ts };
+      this.emitStatus(`已备份到云端 (${acc})`);
+      return { ok: true, updatedAt: ts };
     } catch (err) {
       this.isSyncing = false;
-      const message = formatSyncError(err, '备份失败，请检查网络');
+      const message = formatSyncError(err, '网络请求失败');
       this.emitStatus(`备份失败: ${message}`);
       return { ok: false, error: message };
     }
   }
 
-  public async pullFromCloud(overrideSyncId?: string): Promise<CloudSyncResult> {
-    const syncId = (overrideSyncId ?? this.getSyncId()).trim();
-    if (!syncId) return { ok: false, error: '请先输入云端同步码' };
+  /** Pull latest progress from cloud for the given short custom account. */
+  public async syncFromCloud(account: string): Promise<CloudSyncResult> {
+    const acc = account.trim();
+    if (!acc) return { ok: false, error: '请先输入自定义备考账号（如：zsz）' };
 
+    this.setAccount(acc, true);
     this.isSyncing = true;
-    this.emitStatus('正在从云端拉取...');
+    this.emitStatus('正在从云端同步...');
 
     try {
-      const url = `${SYNC_API_BASE}/${encodeURIComponent(syncId)}?_t=${Date.now()}`;
-      const resp = await fetchWithTimeout(url, {
+      const cloudKey = this.getCloudKey(acc);
+      const resp = await fetchWithTimeout(`${DWEET_READ_URL}${cloudKey}?_t=${Date.now()}`, {
         method: 'GET',
         cache: 'no-store',
       });
-
-      if (resp.status === 404) {
-        this.isSyncing = false;
-        this.emitStatus('云端未找到该同步码');
-        return { ok: true, found: false };
-      }
 
       if (!resp.ok) {
         throw new Error(`HTTP ${resp.status}`);
       }
 
       const parsed = (await resp.json()) as {
-        id?: string;
-        data?: { p?: string; ts?: number; state?: Partial<UserMasteryState> };
+        this?: string;
+        with?: Array<{ content?: { p?: string; ts?: string | number } }>;
       };
 
-      let decoded: UserMasteryState | null = null;
-      if (typeof parsed?.data?.p === 'string') {
-        decoded = decodeSyncCode(parsed.data.p);
-      } else if (parsed?.data?.state) {
-        decoded = normalizeFullState(parsed.data.state);
+      if (parsed?.this === 'failed' || !Array.isArray(parsed?.with) || parsed.with.length === 0) {
+        this.isSyncing = false;
+        this.emitStatus(`云端暂无「${acc}」的备份`);
+        return { ok: true, found: false };
       }
 
+      const latest = parsed.with[0]?.content;
+      const decoded = typeof latest?.p === 'string' ? decodeSyncCode(latest.p) : null;
       if (!decoded) {
         this.isSyncing = false;
         this.emitStatus('云端数据格式无法识别');
         return { ok: false, error: '云端数据格式无法识别' };
       }
 
-      const ts = parsed?.data?.ts || Date.now();
+      const ts = Number(latest?.ts) || Date.now();
       this.lastSyncedDigest = computeStateDigest(decoded);
       this.setLastSyncedAt(ts);
       this.isSyncing = false;
-      this.emitStatus('拉取云端成功');
-      return { ok: true, found: true, syncId, state: decoded, updatedAt: ts };
+      this.emitStatus(`已从云端同步 (${acc})`);
+      return { ok: true, found: true, state: decoded, updatedAt: ts };
     } catch (err) {
       this.isSyncing = false;
-      const message = formatSyncError(err, '拉取失败，请检查网络');
-      this.emitStatus(`拉取失败: ${message}`);
+      const message = formatSyncError(err, '拉取失败');
+      this.emitStatus(`同步失败: ${message}`);
       return { ok: false, error: message };
+    }
+  }
+
+  // Convenience wrappers
+  public pushToCloud(state: UserMasteryState, force = false): Promise<CloudSyncResult> {
+    return this.backupToCloud(this.getAccount(), state, force);
+  }
+
+  public pullFromCloud(overrideAccount?: string): Promise<CloudSyncResult> {
+    return this.syncFromCloud(overrideAccount ?? this.getAccount());
+  }
+
+  /** Build a mobile direct-open URL embedding account + compact IF3 snapshot (same UX as frm-study-console). */
+  public generateMobileDirectUrl(state: UserMasteryState, accountOverride?: string): string {
+    const account = (accountOverride ?? this.getAccount()).trim() || 'guest';
+    const baseUrl =
+      typeof window !== 'undefined'
+        ? window.location.origin + window.location.pathname
+        : 'https://coolzs77.github.io/international-finance-study-console/';
+
+    const fullCode = encodeSyncCode(state);
+    let url = `${baseUrl}?account=${encodeURIComponent(account)}&p=${encodeURIComponent(fullCode)}`;
+    if (url.length > 2000) {
+      const liteCode = encodeSyncCode({ ...state, examHistory: [] });
+      url = `${baseUrl}?account=${encodeURIComponent(account)}&p=${encodeURIComponent(liteCode)}`;
+    }
+    return url;
+  }
+
+  /** Handle ?account=...&p=IF3:... or ?account=...&sync=pull on startup and clean query params. */
+  public checkUrlParamsOnStartup(onImport: (state: UserMasteryState) => void): string | null {
+    if (typeof window === 'undefined') return null;
+    try {
+      const params = new URLSearchParams(window.location.search);
+      const urlAccount = (params.get('account') || params.get('syncId') || '').trim();
+      const payload = params.get('p') || params.get('syncCode');
+      const shouldPull = params.get('sync') === 'pull';
+
+      const cleanUrl = () => {
+        try {
+          window.history.replaceState({}, document.title, window.location.pathname + window.location.hash);
+        } catch {
+          // Ignore history errors
+        }
+      };
+
+      if (urlAccount) {
+        this.setAccount(urlAccount, true);
+      }
+
+      if (payload) {
+        const decoded = decodeSyncCode(payload);
+        if (decoded) {
+          this.markSyncedDigest(decoded);
+          onImport(decoded);
+          this.setLastSyncedAt(Date.now());
+          this.emitStatus('已通过直达链接恢复进度');
+        }
+        cleanUrl();
+        return urlAccount || null;
+      }
+
+      if (urlAccount && shouldPull) {
+        this.syncFromCloud(urlAccount).then((res) => {
+          if (res.ok && res.found && res.state) {
+            onImport(res.state as UserMasteryState);
+          }
+          cleanUrl();
+        });
+      }
+
+      return urlAccount || null;
+    } catch {
+      return null;
     }
   }
 }

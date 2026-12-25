@@ -5,7 +5,7 @@ import { RightSidebar } from './components/RightSidebar';
 import { RecitationCanvas } from './components/RecitationCanvas';
 import { HomeworkCanvas } from './components/HomeworkCanvas';
 import { useStudyState } from './hooks/useStudyState';
-import { syncService, decodeSyncCode } from './services/syncService';
+import { syncService } from './services/syncService';
 import {
   PaperThemeId,
   FontThemeId,
@@ -473,44 +473,11 @@ export function App() {
     practiceEssayIndex,
   ]);
 
-  // Check URL query parameters for QR/link sync handoff (?syncId=xxx&sync=pull or ?syncCode=IF3:...)
+  // Check URL query parameters for QR/direct-link sync handoff (?account=zsz&p=IF3:... or ?account=zsz&sync=pull)
   useEffect(() => {
-    if (typeof window === 'undefined') return;
-    const params = new URLSearchParams(window.location.search);
-    const syncId = (params.get('syncId') || params.get('account') || '').trim();
-    const shouldSync = params.get('sync') === 'pull';
-    const syncCode = params.get('syncCode');
-
-    const cleanUrl = () => {
-      try {
-        window.history.replaceState({}, '', window.location.pathname + window.location.hash);
-      } catch {
-        // Ignore history errors
-      }
-    };
-
-    if (syncCode) {
-      const decoded = decodeSyncCode(syncCode);
-      if (decoded) {
-        importState(decoded);
-      }
-      cleanUrl();
-      return;
-    }
-
-    if (syncId) {
-      syncService.setSyncId(syncId);
-      if (shouldSync) {
-        syncService.pullFromCloud(syncId).then((res) => {
-          if (res.ok && res.found && res.state) {
-            importState(res.state as any);
-          }
-          cleanUrl();
-        });
-      } else {
-        cleanUrl();
-      }
-    }
+    syncService.checkUrlParamsOnStartup((imported) => {
+      importState(imported);
+    });
   }, [importState]);
 
   const rightSidebarProps = {

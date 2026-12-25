@@ -4,7 +4,7 @@ import { ClayQuestionNav } from '../src/components/common/ClayQuestionNav';
 import { MarkdownViewer } from '../src/components/common/MarkdownViewer';
 import { PracticeCanvas, PracticeTab } from '../src/components/PracticeCanvas';
 import { SyncModal } from '../src/components/SyncModal';
-import { encodeSyncCode, decodeSyncCode } from '../src/services/syncService';
+import { syncService, encodeSyncCode, decodeSyncCode } from '../src/services/syncService';
 import { LeftSidebar } from '../src/components/LeftSidebar';
 import { chaptersMeta } from '../src/data/chapters';
 import { recitationQuestions } from '../src/data/recitation';
@@ -278,11 +278,12 @@ const syncModalHtml = renderToStaticMarkup(
 assert(
   syncModalHtml.includes('data-portal-modal="true"') &&
     syncModalHtml.includes('云端同步') &&
-    syncModalHtml.includes('一键创建云端同步') &&
-    syncModalHtml.includes('连接并拉取') &&
-    syncModalHtml.includes('复制离线口令') &&
+    syncModalHtml.includes('自定义备考账号') &&
+    syncModalHtml.includes('备份到云端') &&
+    syncModalHtml.includes('从云端同步') &&
+    syncModalHtml.includes('复制手机直达链接') &&
     syncModalHtml.includes('role="switch"'),
-  'SyncModal renders portal marker, create/connect buttons, offline code, and custom auto-sync switch'
+  'SyncModal renders portal marker, custom account UX, direct QR link, and auto-sync switch'
 );
 
 // 9b. Offline sync code encode/decode lossless round-trip
@@ -341,6 +342,17 @@ assert(
     decodedSync.examHistory.length === 1 &&
     decodedSync.examHistory[0].score === 85,
   'encodeSyncCode/decodeSyncCode round-trips full mastery, answers, wrong counts, and examHistory losslessly'
+);
+
+// 9c. generateMobileDirectUrl embeds account + decodable IF3 payload
+const mobileUrl = syncService.generateMobileDirectUrl(sampleSyncState, 'zsz');
+const parsedMobileUrl = new URL(mobileUrl);
+const decodedFromUrl = decodeSyncCode(parsedMobileUrl.searchParams.get('p') || '');
+assert(
+  parsedMobileUrl.searchParams.get('account') === 'zsz' &&
+    decodedFromUrl !== null &&
+    JSON.stringify(decodedFromUrl.practiceChoiceWrongCounts) === JSON.stringify(sampleSyncState.practiceChoiceWrongCounts),
+  'generateMobileDirectUrl embeds account & decodable IF3 progress payload'
 );
 
 // 10. LeftSidebar reflects active practice tab chapter progress (Option A: answered/mastered for choice)
